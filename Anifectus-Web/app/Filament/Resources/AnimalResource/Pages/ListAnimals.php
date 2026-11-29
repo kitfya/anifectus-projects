@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Filament\Resources\AnimalResource\Pages;
+
+use App\Filament\Resources\AnimalResource;
+use Filament\Actions;
+use Filament\Resources\Pages\ListRecords;
+
+class ListAnimals extends ListRecords
+{
+    protected static string $resource = AnimalResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\CreateAction::make()
+                ->label('Tambah Hewan')
+                ->icon('heroicon-m-plus'),
+        ];
+    }
+
+    protected function getActions(): array
+    {
+        return [
+            Actions\DeleteAction::make()
+                ->icon('heroicon-m-trash')
+                ->color('danger'),
+        ];
+    }
+}
