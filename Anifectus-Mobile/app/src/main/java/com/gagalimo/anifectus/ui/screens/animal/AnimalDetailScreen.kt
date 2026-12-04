@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
@@ -39,6 +40,7 @@ fun AnimalDetailScreen(
     onNavigateBack: () -> Unit
 ) {
     val currentUser by authRepository.currentUser.collectAsState(initial = null)
+    val isAdopter = currentUser?.role == "adopter"
     var animal by remember { mutableStateOf<AnimalDto?>(null) }
     var isFavorite by remember { mutableStateOf(false) }
     var favoriteId by remember { mutableStateOf<Int?>(null) }
@@ -59,16 +61,18 @@ fun AnimalDetailScreen(
             )
 
             // check favorite
-            val favResult = favoriteRepository.getFavorites()
-            favResult.onSuccess { list ->
-                val fav = list.firstOrNull { it.animalId == animalId }
-                isFavorite = fav != null
-                favoriteId = fav?.id
+            if (isAdopter) {
+                val favResult = favoriteRepository.getFavorites()
+                favResult.onSuccess { list ->
+                    val fav = list.firstOrNull { it.animalId == animalId }
+                    isFavorite = fav != null
+                    favoriteId = fav?.id
+                }
             }
         }
     }
 
-    LaunchedEffect(animalId) {
+    LaunchedEffect(animalId, currentUser?.id) {
         loadData()
     }
 
@@ -79,32 +83,35 @@ fun AnimalDetailScreen(
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = {
-                        scope.launch {
-                            if (isFavorite && favoriteId != null) {
-                                favoriteRepository.removeFavorite(favoriteId!!)
-                                isFavorite = false
-                                favoriteId = null
-                            } else {
-                                val res = favoriteRepository.addFavorite(animalId)
-                                res.onSuccess {
-                                    isFavorite = true
-                                    favoriteId = it.id
+                    if (isAdopter) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                if (isFavorite && favoriteId != null) {
+                                    favoriteRepository.removeFavorite(favoriteId!!)
+                                    isFavorite = false
+                                    favoriteId = null
+                                } else {
+                                    val res = favoriteRepository.addFavorite(animalId)
+                                    res.onSuccess {
+                                        isFavorite = true
+                                        favoriteId = it.id
+                                    }
                                 }
                             }
+                        }) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Favorit",
+                                tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
+                            )
                         }
-                    }) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = "Favorit",
-                            tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
-                        )
                     }
                 }
             )
         },
         bottomBar = {
-            if (animal != null) {
+            val isOwner = animal?.owner?.id == currentUser?.id
+            if (animal != null && (isAdopter || isOwner)) {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 8.dp
@@ -116,31 +123,37 @@ fun AnimalDetailScreen(
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Chat Button
-                        animal?.owner?.let { owner ->
-                            if (owner.id != currentUser?.id) {
-                                OutlinedButton(
-                                    onClick = { onNavigateToChat(owner.id) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Chat")
+                        if (isAdopter) {
+                            animal?.owner?.let { owner ->
+                                if (owner.id != currentUser?.id) {
+                                    OutlinedButton(
+                                        onClick = { onNavigateToChat(owner.id) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Chat")
+                                    }
                                 }
                             }
+
+                            val canAdopt = animal?.adoptionStatus == "available"
+
+                            PrimaryButton(
+                                text = if (!canAdopt) "Tidak Tersedia" else "Ajukan Adopsi",
+                                onClick = { onNavigateToAdoptionForm(animalId) },
+                                enabled = canAdopt,
+                                modifier = Modifier.weight(2f)
+                            )
+                        } else {
+                            PrimaryButton(
+                                text = "Hewan Milik Anda",
+                                onClick = {},
+                                enabled = false,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-
-                        // Adopt Button (only for adopters or non-owners)
-                        val isOwner = animal?.owner?.id == currentUser?.id
-                        val canAdopt = !isOwner && animal?.adoptionStatus == "available"
-
-                        PrimaryButton(
-                            text = if (isOwner) "Hewan Milik Anda" else if (animal?.adoptionStatus != "available") "Tidak Tersedia" else "Ajukan Adopsi",
-                            onClick = { onNavigateToAdoptionForm(animalId) },
-                            enabled = canAdopt,
-                            modifier = Modifier.weight(2f)
-                        )
                     }
                 }
             }
@@ -256,11 +269,11 @@ fun AnimalDetailScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     SuggestionChip(
                                         onClick = {},
-                                        label = { Text("Vaksin: ${pet.vaccinationStatus ?: "Tidak Ada Data"}") }
+                                        label = { Text("Vaksin: ${if (pet.vaccinationStatus) "Sudah" else "Belum"}") }
                                     )
                                     SuggestionChip(
                                         onClick = {},
-                                        label = { Text("Steril: ${pet.sterilizationStatus ?: "Tidak Ada Data"}") }
+                                        label = { Text("Steril: ${if (pet.sterilizationStatus) "Sudah" else "Belum"}") }
                                     )
                                 }
                                 if (!pet.healthStatus.isNullOrBlank()) {

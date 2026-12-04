@@ -1,23 +1,29 @@
 package com.gagalimo.anifectus.ui.screens.profile
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.ui.components.AnifectusTopBar
-import com.gagalimo.anifectus.ui.components.CustomTextField
 import com.gagalimo.anifectus.ui.components.PrimaryButton
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
 import kotlinx.coroutines.launch
@@ -30,13 +36,27 @@ fun UploadVerificationScreen(
     onSuccess: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    var documentType by remember { mutableStateOf("ktp") }
-    var documentNumber by remember { mutableStateOf("") }
+    var documentType by remember { mutableStateOf("identity_card") }
     var isUploading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showSuccessDialog by remember { mutableStateOf(false) }
+    var documentUri by remember { mutableStateOf<Uri?>(null) }
+    var documentFile by remember { mutableStateOf<File?>(null) }
 
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            documentUri = uri
+            documentFile = runCatching {
+                val file = File.createTempFile("verification_doc", ".jpg", context.cacheDir)
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                file
+            }.getOrNull()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -94,7 +114,11 @@ fun UploadVerificationScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("ktp" to "KTP", "sim" to "SIM", "passport" to "Paspor").forEach { (valKey, label) ->
+                listOf(
+                    "identity_card" to "KTP / SIM",
+                    "house_photo" to "Foto Rumah",
+                    "other" to "Lainnya"
+                ).forEach { (valKey, label) ->
                     FilterChip(
                         selected = documentType == valKey,
                         onClick = { documentType = valKey },
@@ -107,32 +131,38 @@ fun UploadVerificationScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CustomTextField(
-                value = documentNumber,
-                onValueChange = { documentNumber = it },
-                label = "Nomor Identitas (NIK / No. Dokumen) *",
-                placeholder = "16 digit NIK...",
-                leadingIcon = Icons.Default.CreditCard
-            )
-
             Spacer(modifier = Modifier.height(20.dp))
 
-            // File Upload Section Placeholder
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        documentPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null, tint = PrimaryColor, modifier = Modifier.size(48.dp))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Foto Kartu Identitas Terlampir", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                    Text("Format JPEG/PNG, maks 5 MB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (documentUri != null) {
+                    AsyncImage(
+                        model = documentUri,
+                        contentDescription = "Dokumen identitas",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Default.UploadFile, contentDescription = null, tint = PrimaryColor, modifier = Modifier.size(48.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Pilih Foto Dokumen", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                        Text("Format JPEG/PNG, maks 5 MB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -142,20 +172,18 @@ fun UploadVerificationScreen(
                 text = "Kirim Dokumen Verifikasi",
                 isLoading = isUploading,
                 onClick = {
-                    if (documentNumber.isBlank()) {
-                        errorMessage = "Nomor identitas wajib diisi."
+                    val file = documentFile
+                    if (file == null) {
+                        errorMessage = "Pilih foto dokumen identitas terlebih dahulu."
                         return@PrimaryButton
                     }
                     isUploading = true
                     errorMessage = null
                     scope.launch {
-                        val dummyDoc = File.createTempFile("id_doc", ".jpg")
-                        dummyDoc.writeBytes(ByteArray(100))
-
                         val res = authRepository.uploadVerificationDocument(
                             type = documentType,
-                            number = documentNumber.trim(),
-                            file = dummyDoc
+                            number = "",
+                            file = file
                         )
                         isUploading = false
                         res.fold(

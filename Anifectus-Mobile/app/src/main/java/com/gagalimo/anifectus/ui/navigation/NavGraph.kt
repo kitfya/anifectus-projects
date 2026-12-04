@@ -99,7 +99,7 @@ fun AnifectusNavGraph(
                     navController.navigate(Screen.AnimalDetail.createRoute(animalId))
                 },
                 onNavigateToCatalog = { initialSpecies ->
-                    navController.navigate(Screen.Catalog.route)
+                    navController.navigate(Screen.Catalog.createRoute(initialSpecies))
                 },
                 onNavigateToSpk = {
                     navController.navigate(Screen.Spk.route)
@@ -109,14 +109,26 @@ fun AnifectusNavGraph(
                 },
                 onNavigateToFavorites = {
                     navController.navigate(Screen.Favorites.route)
+                },
+                onNavigateToConversations = {
+                    navController.navigate(Screen.Conversations.route)
                 }
             )
         }
 
-        composable(Screen.Catalog.route) {
+        composable(
+            route = Screen.Catalog.route,
+            arguments = listOf(navArgument("species") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            })
+        ) { backStackEntry ->
             CatalogScreen(
                 animalRepository = animalRepository,
                 favoriteRepository = favoriteRepository,
+                authRepository = authRepository,
+                initialSpecies = backStackEntry.arguments?.getString("species"),
                 onNavigateToAnimalDetail = { animalId ->
                     navController.navigate(Screen.AnimalDetail.createRoute(animalId))
                 },

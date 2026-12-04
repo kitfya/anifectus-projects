@@ -1,6 +1,5 @@
 package com.gagalimo.anifectus.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -16,10 +15,10 @@ private val DarkColorScheme = darkColorScheme(
     primary = PrimaryColor,
     onPrimary = SurfaceLight,
     primaryContainer = PrimaryDarkColor,
-    secondary = SecondaryColor,
-    onSecondary = SurfaceLight,
-    background = Color(0xFF0F172A),
-    surface = Color(0xFF1E293B),
+    secondary = SoftPeach,
+    onSecondary = TextPrimary,
+    background = Color(0xFF1C1917),
+    surface = Color(0xFF292524),
     onBackground = SurfaceLight,
     onSurface = SurfaceLight
 )
@@ -28,22 +27,26 @@ private val LightColorScheme = lightColorScheme(
     primary = PrimaryColor,
     onPrimary = SurfaceLight,
     primaryContainer = PrimaryLightColor,
+    onPrimaryContainer = TextPrimary,
     secondary = SecondaryColor,
     onSecondary = SurfaceLight,
-    secondaryContainer = SecondaryLightColor,
+    secondaryContainer = SoftCream,
+    onSecondaryContainer = TextPrimary,
     background = BackgroundLight,
     surface = SurfaceLight,
     onBackground = TextPrimary,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = TextSecondary
+    onSurfaceVariant = TextSecondary,
+    outline = SoftPeach,
+    outlineVariant = Color(0xFFF2E5DC)
 )
 
 @Composable
 fun AnifectusMobileTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // Brand colors must win over Android 12 dynamic colors to match the design.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

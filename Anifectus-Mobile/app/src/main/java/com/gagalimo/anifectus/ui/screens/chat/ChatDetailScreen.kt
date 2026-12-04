@@ -27,6 +27,7 @@ import com.gagalimo.anifectus.ui.components.ErrorView
 import com.gagalimo.anifectus.ui.components.LoadingView
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
 import com.gagalimo.anifectus.ui.theme.PrimaryLightColor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -46,23 +47,25 @@ fun ChatDetailScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    fun loadMessages() {
-        isLoading = true
-        errorMessage = null
-        scope.launch {
-            val result = chatRepository.getMessages(otherUserId)
-            isLoading = false
-            result.fold(
-                onSuccess = {
-                    messages = it.data
-                },
-                onFailure = { errorMessage = it.message ?: "Gagal memuat pesan" }
-            )
+    suspend fun refreshMessages(initial: Boolean) {
+        if (initial) {
+            isLoading = true
+            errorMessage = null
         }
+        val result = chatRepository.getMessages(otherUserId)
+        isLoading = false
+        result.fold(
+            onSuccess = { messages = it.data },
+            onFailure = { if (messages.isEmpty()) errorMessage = it.message ?: "Gagal memuat pesan" }
+        )
     }
 
     LaunchedEffect(otherUserId) {
-        loadMessages()
+        refreshMessages(initial = true)
+        while (true) {
+            delay(5_000)
+            refreshMessages(initial = false)
+        }
     }
 
     LaunchedEffect(messages.size) {
@@ -151,7 +154,7 @@ fun ChatDetailScreen(
             isLoading -> LoadingView(modifier = Modifier.padding(innerPadding))
             errorMessage != null -> ErrorView(
                 message = errorMessage!!,
-                onRetry = { loadMessages() },
+                onRetry = { scope.launch { refreshMessages(initial = true) } },
                 modifier = Modifier.padding(innerPadding)
             )
             else -> {

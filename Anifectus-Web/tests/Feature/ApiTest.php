@@ -13,10 +13,13 @@ use App\Models\Favorite;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserVerificationDocument;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -24,6 +27,8 @@ use Laravel\Sanctum\Sanctum;
 uses(RefreshDatabase::class);
 
 it('registers and authenticates a user with a sanctum token', function () {
+    NotificationFacade::fake();
+
     $this->postJson('/api/v1/auth/register', [
         'name' => 'Adopter Baru',
         'email' => 'adopter@example.com',
@@ -42,6 +47,7 @@ it('registers and authenticates a user with a sanctum token', function () {
     ]);
 
     $user = User::where('email', 'adopter@example.com')->firstOrFail();
+    NotificationFacade::assertSentToTimes($user, VerifyEmail::class, 1);
 
     $login = $this->postJson('/api/v1/auth/login', [
         'email' => 'adopter@example.com',
@@ -192,10 +198,18 @@ it('lets adopters favorite and unfavorite moderated animals', function () {
 
     Sanctum::actingAs($adopter);
 
-    $this->postJson('/api/v1/favorites', ['animal_id' => $animal->id])->assertCreated();
-    $this->getJson('/api/v1/favorites')->assertOk()->assertJsonCount(1, 'data');
+    $this->postJson('/api/v1/favorites', ['animal_id' => $animal->id])
+        ->assertCreated()
+        ->assertJsonPath('data.animal_id', $animal->id);
 
     $favorite = Favorite::firstOrFail();
+
+    $this->getJson('/api/v1/favorites')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $favorite->id)
+        ->assertJsonPath('data.0.animal_id', $animal->id)
+        ->assertJsonPath('data.0.animal.id', $animal->id);
 
     $this->deleteJson('/api/v1/favorites/'.$favorite->id)->assertNoContent();
     $this->assertDatabaseMissing('favorites', ['id' => $favorite->id]);
@@ -309,6 +323,31 @@ it('recommends animals using the weighted spk score', function () {
         ->assertOk()
         ->assertJsonCount(0, 'data')
         ->assertJsonPath('meta.suggestion', 'No animals meet the minimum score. Try relaxing your preferences.');
+});
+
+it('adds an optional ollama insight to spk recommendations', function () {
+    config([
+        'services.ollama.enabled' => true,
+        'services.ollama.url' => 'http://ollama.test',
+        'services.ollama.model' => 'tiny',
+    ]);
+
+    Http::fake(['ollama.test/*' => Http::response(['message' => ['content' => 'Kandidat ini cocok.']])]);
+
+    $adopter = User::factory()->adopter()->create();
+    Animal::factory()->approved()->create(['species' => 'cat']);
+
+    Sanctum::actingAs($adopter);
+
+    $this->postJson('/api/v1/spk/recommendations', ['species' => 'cat', 'ai' => true])
+        ->assertOk()
+        ->assertJsonPath('meta.ai_insight', 'Kandidat ini cocok.');
+
+    $this->postJson('/api/v1/spk/recommendations', ['species' => 'cat'])
+        ->assertOk()
+        ->assertJsonPath('meta.ai_insight', null);
+
+    Http::assertSentCount(1);
 });
 
 it('registers device tokens and marks notifications as read', function () {

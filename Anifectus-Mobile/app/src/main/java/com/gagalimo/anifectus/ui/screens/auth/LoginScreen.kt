@@ -1,14 +1,15 @@
 package com.gagalimo.anifectus.ui.screens.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -16,12 +17,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gagalimo.anifectus.R
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.ui.components.CustomTextField
 import com.gagalimo.anifectus.ui.components.PrimaryButton
@@ -53,13 +58,14 @@ fun LoginScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.End
             ) {
                 IconButton(onClick = { showServerConfigDialog = true }) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "Server Settings",
+                        contentDescription = "Pengaturan Server",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -72,29 +78,36 @@ fun LoginScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 24.dp)
                 .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.Pets,
-                contentDescription = null,
-                tint = PrimaryColor,
-                modifier = Modifier.size(64.dp)
-            )
-
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Selamat Datang!",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+            Image(
+                painter = painterResource(R.drawable.anifectus_logo),
+                contentDescription = "Logo Anifectus",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(CircleShape)
             )
 
+            Spacer(modifier = Modifier.height(20.dp))
+
             Text(
-                text = "Masuk ke akun Anifectus Anda",
+                text = "Selamat Datang Di Anifectus",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Masuk untuk melanjutkan perjalanan adopsi anabul impianmu.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -123,7 +136,7 @@ fun LoginScreen(
                     errorMessage = null
                 },
                 label = "Email",
-                placeholder = "contoh@email.com",
+                placeholder = "Masukkan alamat emailmu",
                 leadingIcon = Icons.Default.Email,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
             )
@@ -137,7 +150,7 @@ fun LoginScreen(
                     errorMessage = null
                 },
                 label = "Kata Sandi",
-                placeholder = "••••••••",
+                placeholder = "Masukkan kata sandi",
                 leadingIcon = Icons.Default.Lock,
                 visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
@@ -174,22 +187,24 @@ fun LoginScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Belum memiliki akun? ",
+                    text = "Belum punya akun Anifectus? ",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "Daftar Sekarang",
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = PrimaryColor,
                     modifier = Modifier.clickable(onClick = onNavigateToRegister)
                 )
             }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 
@@ -201,14 +216,14 @@ fun LoginScreen(
             text = {
                 Column {
                     Text(
-                        "Gunakan '10.0.2.2:8000' untuk Android Studio emulator, atau IP Wi-Fi komputer Anda (contoh: '192.168.1.10:8000') untuk perangkat fisik.",
+                        "Gunakan '10.0.2.2:8000' untuk emulator, atau IP Wi-Fi komputer (contoh: '192.168.1.10:8000') untuk perangkat fisik.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = tempUrl,
                         onValueChange = { tempUrl = it },
-                        label = { Text("API Base URL") },
+                        label = { Text("Alamat Server") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -220,7 +235,7 @@ fun LoginScreen(
                         scope.launch {
                             authRepository.tokenManager.setBaseUrl(tempUrl)
                             com.gagalimo.anifectus.data.api.ApiClient.resetService()
-                            customBaseUrl = tempUrl
+                            customBaseUrl = authRepository.tokenManager.getBaseUrl()
                             showServerConfigDialog = false
                         }
                     }

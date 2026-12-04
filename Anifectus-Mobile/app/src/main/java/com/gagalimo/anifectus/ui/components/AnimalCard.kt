@@ -36,15 +36,15 @@ fun AnimalCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(160.dp)
             ) {
                 AsyncImage(
                     model = animal.primaryPhotoUrl,
@@ -53,24 +53,21 @@ fun AnimalCard(
                     contentScale = ContentScale.Crop
                 )
 
-                // SPK Score badge if available
-                if (animal.score != null) {
-                    val percentage = (animal.score * 100).toInt()
-                    Box(
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .align(Alignment.TopStart)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(StatusSuccess)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "$percentage% Cocok",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                // Gender Badge
+                Box(
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .align(Alignment.TopStart)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = animal.displayGender,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
                 // Favorite button
@@ -80,32 +77,36 @@ fun AnimalCard(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(6.dp)
-                            .background(Color.White.copy(alpha = 0.85f), shape = CircleShape)
-                            .size(36.dp)
+                            .background(Color.White.copy(alpha = 0.9f), shape = CircleShape)
+                            .size(34.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "Favorit",
-                            tint = if (isFavorite) Color.Red else Color.Gray,
-                            modifier = Modifier.size(20.dp)
+                            tint = if (isFavorite) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
-                // Gender Badge
-                Box(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .align(Alignment.BottomStart)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = animal.displayGender,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall
-                    )
+                // SPK Score badge if available
+                if (animal.score != null) {
+                    val percentage = (animal.score * 100).toInt()
+                    Box(
+                        modifier = Modifier
+                            .padding(10.dp)
+                            .align(Alignment.BottomStart)
+                            .clip(RoundedCornerShape(50))
+                            .background(StatusSuccess)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "$percentage% Cocok",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
@@ -118,10 +119,12 @@ fun AnimalCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
                 Text(
-                    text = "${animal.displaySpecies} • ${animal.breed}",
+                    text = listOf(animal.breed, animal.formattedAge)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -130,32 +133,20 @@ fun AnimalCard(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = "Lokasi",
-                            modifier = Modifier.size(14.dp),
-                            tint = PrimaryColor
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = animal.locationCity,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = "Lokasi",
+                        modifier = Modifier.size(14.dp),
+                        tint = PrimaryColor
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = animal.formattedAge,
+                        text = animal.locationCity,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = PrimaryColor
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

@@ -4,9 +4,9 @@ import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
 import com.gagalimo.anifectus.data.model.NotificationDto
 
-class NotificationRepository(context: Context) {
+class NotificationRepository(private val context: Context) {
 
-    private val api = ApiClient.getService(context)
+    private val api get() = ApiClient.getService(context)
 
     suspend fun getNotifications(): Result<List<NotificationDto>> {
         return try {

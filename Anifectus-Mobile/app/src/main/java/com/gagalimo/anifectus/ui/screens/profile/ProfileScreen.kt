@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.ui.components.AnifectusTopBar
@@ -116,7 +118,7 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Verification Banner
-            if (user?.verificationStatus != "approved") {
+            if (user?.verificationStatus != "verified") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -169,16 +171,18 @@ fun ProfileScreen(
                             subtitle = "Kelola hewan adopsi yang Anda posting",
                             onClick = onNavigateToMyAnimals
                         )
-                        Divider()
+                        HorizontalDivider()
                     }
 
-                    ProfileMenuItem(
-                        icon = Icons.Default.Favorite,
-                        title = "Daftar Hewan Favorit",
-                        subtitle = "Hewan yang Anda simpan",
-                        onClick = onNavigateToFavorites
-                    )
-                    Divider()
+                    if (user?.role != "pet_owner") {
+                        ProfileMenuItem(
+                            icon = Icons.Default.Favorite,
+                            title = "Daftar Hewan Favorit",
+                            subtitle = "Hewan yang Anda simpan",
+                            onClick = onNavigateToFavorites
+                        )
+                        HorizontalDivider()
+                    }
 
                     ProfileMenuItem(
                         icon = Icons.Default.Notifications,
@@ -186,7 +190,7 @@ fun ProfileScreen(
                         subtitle = "Riwayat pembaruan status adopsi",
                         onClick = onNavigateToNotifications
                     )
-                    Divider()
+                    HorizontalDivider()
 
                     ProfileMenuItem(
                         icon = Icons.Default.Lock,
@@ -194,7 +198,7 @@ fun ProfileScreen(
                         subtitle = "Perbarui keamanan akun Anda",
                         onClick = { showPasswordDialog = true }
                     )
-                    Divider()
+                    HorizontalDivider()
 
                     ProfileMenuItem(
                         icon = Icons.Default.Settings,
@@ -202,10 +206,10 @@ fun ProfileScreen(
                         subtitle = currentBaseUrl,
                         onClick = { showServerDialog = true }
                     )
-                    Divider()
+                    HorizontalDivider()
 
                     ProfileMenuItem(
-                        icon = Icons.Default.Logout,
+                        icon = Icons.AutoMirrored.Filled.Logout,
                         title = "Keluar dari Akun",
                         subtitle = "Akhiri sesi login saat ini",
                         textColor = MaterialTheme.colorScheme.error,
@@ -265,21 +269,27 @@ fun ProfileScreen(
                         value = currentPass,
                         onValueChange = { currentPass = it },
                         label = { Text("Kata Sandi Saat Ini") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newPass,
                         onValueChange = { newPass = it },
                         label = { Text("Kata Sandi Baru (Min. 8)") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = confirmPass,
                         onValueChange = { confirmPass = it },
                         label = { Text("Ulangi Kata Sandi Baru") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
                     )
                 }
             },

@@ -2,6 +2,7 @@ package com.gagalimo.anifectus.data.repository
 
 import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
+import com.gagalimo.anifectus.data.api.errorMessage
 import com.gagalimo.anifectus.data.model.AnimalDto
 import com.gagalimo.anifectus.data.model.AnimalFilter
 import com.gagalimo.anifectus.data.model.ApiCollectionResponse
@@ -11,9 +12,9 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 
-class AnimalRepository(context: Context) {
+class AnimalRepository(private val context: Context) {
 
-    private val api = ApiClient.getService(context)
+    private val api get() = ApiClient.getService(context)
 
     suspend fun getAnimals(filter: AnimalFilter = AnimalFilter(), page: Int = 1): Result<ApiCollectionResponse<AnimalDto>> {
         return try {
@@ -33,7 +34,7 @@ class AnimalRepository(context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal memuat katalog hewan"))
+                Result.failure(Exception(response.errorMessage("Gagal memuat katalog hewan")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -75,8 +76,8 @@ class AnimalRepository(context: Context) {
         sizeCategory: String,
         activityLevel: String,
         healthStatus: String?,
-        vaccinationStatus: String?,
-        sterilizationStatus: String?,
+        vaccinationStatus: Boolean,
+        sterilizationStatus: Boolean,
         temperament: String?,
         description: String,
         locationCity: String,
@@ -99,8 +100,8 @@ class AnimalRepository(context: Context) {
                 sizeCategory = sizeCategory.toRequestBody(textPlain),
                 activityLevel = activityLevel.toRequestBody(textPlain),
                 healthStatus = healthStatus?.toRequestBody(textPlain),
-                vaccinationStatus = vaccinationStatus?.toRequestBody(textPlain),
-                sterilizationStatus = sterilizationStatus?.toRequestBody(textPlain),
+                vaccinationStatus = (if (vaccinationStatus) "1" else "0").toRequestBody(textPlain),
+                sterilizationStatus = (if (sterilizationStatus) "1" else "0").toRequestBody(textPlain),
                 temperament = temperament?.toRequestBody(textPlain),
                 description = description.toRequestBody(textPlain),
                 locationCity = locationCity.toRequestBody(textPlain),
@@ -110,7 +111,7 @@ class AnimalRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal menambahkan data hewan"))
+                Result.failure(Exception(response.errorMessage("Gagal menambahkan data hewan")))
             }
         } catch (e: Exception) {
             Result.failure(e)

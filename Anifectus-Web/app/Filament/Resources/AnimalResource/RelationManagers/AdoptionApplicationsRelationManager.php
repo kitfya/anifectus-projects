@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\AnimalResource\RelationManagers;
 
+use App\Enums\AdminVerificationStatus;
+use App\Enums\HandoverStatus;
+use App\Enums\OwnerDecisionStatus;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -48,8 +51,8 @@ class AdoptionApplicationsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('admin_verification_status')
                     ->label('Verifikasi Admin')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (AdminVerificationStatus $state): string {
+                        return match ($state->value) {
                             'verified' => 'success',
                             'pending' => 'warning',
                             'rejected' => 'danger',
@@ -59,8 +62,8 @@ class AdoptionApplicationsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('owner_decision_status')
                     ->label('Keputusan Pemilik')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (OwnerDecisionStatus $state): string {
+                        return match ($state->value) {
                             'approved' => 'success',
                             'rejected' => 'danger',
                             'pending' => 'warning',
@@ -70,8 +73,8 @@ class AdoptionApplicationsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('handover_status')
                     ->label('Status Handover')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (HandoverStatus $state): string {
+                        return match ($state->value) {
                             'completed' => 'success',
                             default => 'gray',
                         };

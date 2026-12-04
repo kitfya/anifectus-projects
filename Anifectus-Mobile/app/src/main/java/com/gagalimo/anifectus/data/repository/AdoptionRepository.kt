@@ -2,6 +2,7 @@ package com.gagalimo.anifectus.data.repository
 
 import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
+import com.gagalimo.anifectus.data.api.errorMessage
 import com.gagalimo.anifectus.data.model.*
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -9,9 +10,9 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 
-class AdoptionRepository(context: Context) {
+class AdoptionRepository(private val context: Context) {
 
-    private val api = ApiClient.getService(context)
+    private val api get() = ApiClient.getService(context)
 
     suspend fun getApplications(type: String? = null, page: Int = 1): Result<ApiCollectionResponse<AdoptionApplicationDto>> {
         return try {
@@ -19,7 +20,7 @@ class AdoptionRepository(context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal memuat daftar adopsi"))
+                Result.failure(Exception(response.errorMessage("Gagal memuat daftar adopsi")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -65,7 +66,7 @@ class AdoptionRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal mengirimkan pengajuan adopsi"))
+                Result.failure(Exception(response.errorMessage("Gagal mengirimkan pengajuan adopsi")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -78,7 +79,7 @@ class AdoptionRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal memproses keputusan adopsi"))
+                Result.failure(Exception(response.errorMessage("Gagal memproses keputusan adopsi")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -109,7 +110,7 @@ class AdoptionRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal mengunggah bukti vaksinasi"))
+                Result.failure(Exception(response.errorMessage("Gagal mengunggah bukti vaksinasi")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -122,7 +123,7 @@ class AdoptionRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal mengonfirmasi bukti vaksinasi"))
+                Result.failure(Exception(response.errorMessage("Gagal mengonfirmasi bukti vaksinasi")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -135,7 +136,7 @@ class AdoptionRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal memperbarui status serah terima"))
+                Result.failure(Exception(response.errorMessage("Gagal memperbarui status serah terima")))
             }
         } catch (e: Exception) {
             Result.failure(e)

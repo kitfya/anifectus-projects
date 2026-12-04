@@ -1,5 +1,9 @@
 package com.gagalimo.anifectus.ui.screens.adoption
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -7,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -28,6 +34,9 @@ import com.gagalimo.anifectus.ui.theme.StatusSuccess
 import com.gagalimo.anifectus.ui.theme.StatusWarning
 import kotlinx.coroutines.launch
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,8 +60,25 @@ fun AdoptionDetailScreen(
     var isProcessingDecision by remember { mutableStateOf(false) }
 
     var showVaccineUploadDialog by remember { mutableStateOf(false) }
-    var vaccineDate by remember { mutableStateOf("2026-11-25") }
+    var vaccineDate by remember {
+        mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+    }
     var vaccineNotes by remember { mutableStateOf("") }
+    var vaccinePhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var vaccinePhotoFile by remember { mutableStateOf<File?>(null) }
+    val context = LocalContext.current
+    val vaccinePhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            vaccinePhotoUri = uri
+            vaccinePhotoFile = runCatching {
+                val file = File.createTempFile("vaccine_proof", ".jpg", context.cacheDir)
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                file
+            }.getOrNull()
+        }
+    }
     var isUploadingVaccine by remember { mutableStateOf(false) }
 
     var isConfirmingVaccine by remember { mutableStateOf(false) }
@@ -161,7 +187,7 @@ fun AdoptionDetailScreen(
                                 }
                             }
 
-                            Divider(modifier = Modifier.padding(vertical = 12.dp))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -187,7 +213,7 @@ fun AdoptionDetailScreen(
                                         onClick = { onNavigateToChat(otherUserId) },
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                                     ) {
-                                        Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Chat")
                                     }
@@ -540,32 +566,58 @@ fun AdoptionDetailScreen(
                         label = { Text("Catatan Vaksin (Rabies/Parvo dll)") },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            vaccinePhotoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.PhotoCamera, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(if (vaccinePhotoUri == null) "Pilih Foto Bukti" else "Ganti Foto Bukti")
+                    }
+                    vaccinePhotoUri?.let { uri ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AsyncImage(
+                            model = uri,
+                            contentDescription = "Foto bukti vaksinasi",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        isUploadingVaccine = true
-                        scope.launch {
-                            // Dummy file for demo/proof upload
-                            val dummyFile = File.createTempFile("vaccine", ".jpg")
-                            dummyFile.writeBytes(ByteArray(100))
-
-                            val res = adoptionRepository.uploadVaccinationProof(
-                                applicationId = applicationId,
-                                date = vaccineDate,
-                                notes = vaccineNotes,
-                                photoFile = dummyFile
-                            )
-                            isUploadingVaccine = false
-                            showVaccineUploadDialog = false
-                            res.fold(
-                                onSuccess = {
-                                    actionMessage = "Bukti vaksinasi berhasil diunggah! Menunggu konfirmasi dari adopter."
-                                    loadDetail()
-                                },
-                                onFailure = { errorMessage = it.message }
-                            )
+                        val photo = vaccinePhotoFile
+                        if (photo == null) {
+                            errorMessage = "Pilih foto bukti vaksinasi terlebih dahulu."
+                        } else {
+                            isUploadingVaccine = true
+                            scope.launch {
+                                val res = adoptionRepository.uploadVaccinationProof(
+                                    applicationId = applicationId,
+                                    date = vaccineDate,
+                                    notes = vaccineNotes,
+                                    photoFile = photo
+                                )
+                                isUploadingVaccine = false
+                                showVaccineUploadDialog = false
+                                res.fold(
+                                    onSuccess = {
+                                        actionMessage = "Bukti vaksinasi berhasil diunggah! Menunggu konfirmasi dari adopter."
+                                        loadDetail()
+                                    },
+                                    onFailure = { errorMessage = it.message }
+                                )
+                            }
                         }
                     }
                 ) {

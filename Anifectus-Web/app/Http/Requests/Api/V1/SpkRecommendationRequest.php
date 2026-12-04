@@ -28,6 +28,7 @@ class SpkRecommendationRequest extends FormRequest
             'size_category' => ['nullable', Rule::enum(SizeCategory::class)],
             'activity_level' => ['nullable', Rule::enum(ActivityLevel::class)],
             'location_city' => ['nullable', 'string', 'max:100'],
+            'ai' => ['nullable', 'boolean'],
         ];
     }
 

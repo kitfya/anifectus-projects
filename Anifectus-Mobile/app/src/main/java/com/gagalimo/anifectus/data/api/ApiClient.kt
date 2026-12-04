@@ -1,10 +1,13 @@
 package com.gagalimo.anifectus.data.api
 
 import android.content.Context
+import com.gagalimo.anifectus.BuildConfig
 import com.gagalimo.anifectus.data.local.TokenManager
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import org.json.JSONObject
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
@@ -29,15 +32,19 @@ object ApiClient {
 
     private fun buildService(tokenManager: TokenManager, baseUrl: String): AnifectusApiService {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
         }
 
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(tokenManager))
             .addInterceptor(loggingInterceptor)
             .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
             .build()
 
         return Retrofit.Builder()
@@ -54,4 +61,15 @@ object ApiClient {
             currentBaseUrl = null
         }
     }
+}
+
+fun Response<*>.errorMessage(fallback: String): String {
+    val json = runCatching { JSONObject(errorBody()?.string().orEmpty()) }.getOrNull() ?: return fallback
+    val errors = json.optJSONObject("errors")
+    if (errors != null) {
+        errors.keys().asSequence().firstOrNull()?.let { key ->
+            errors.optJSONArray(key)?.optString(0)?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+    }
+    return json.optString("message").takeIf { it.isNotBlank() } ?: fallback
 }

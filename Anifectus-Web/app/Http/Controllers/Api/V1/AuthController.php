@@ -21,7 +21,6 @@ class AuthController extends Controller
     {
         $user = User::create($request->validated());
         event(new Registered($user));
-        $user->sendEmailVerificationNotification();
 
         app(AuditLogger::class)->log('auth.registered', $user, [], $user);
         $token = $user->createToken('api')->plainTextToken;

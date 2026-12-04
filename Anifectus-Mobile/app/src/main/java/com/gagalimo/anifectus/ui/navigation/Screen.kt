@@ -6,7 +6,10 @@ sealed class Screen(val route: String) {
     object Register : Screen("register")
 
     object Home : Screen("home")
-    object Catalog : Screen("catalog")
+    object Catalog : Screen("catalog?species={species}") {
+        fun createRoute(species: String?): String =
+            if (species.isNullOrBlank()) "catalog" else "catalog?species=$species"
+    }
 
     object AnimalDetail : Screen("animal_detail/{animalId}") {
         fun createRoute(animalId: Int): String = "animal_detail/$animalId"

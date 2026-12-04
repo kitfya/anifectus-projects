@@ -27,5 +27,7 @@ data class PaginationMeta(
     @SerializedName("last_page") val lastPage: Int = 1,
     @SerializedName("per_page") val perPage: Int = 15,
     @SerializedName("to") val to: Int? = null,
-    @SerializedName("total") val total: Int = 0
+    @SerializedName("total") val total: Int = 0,
+    @SerializedName("suggestion") val suggestion: String? = null,
+    @SerializedName("ai_insight") val aiInsight: String? = null
 )

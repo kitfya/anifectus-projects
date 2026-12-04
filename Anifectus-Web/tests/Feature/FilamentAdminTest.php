@@ -6,23 +6,24 @@ use App\Enums\VerificationStatus;
 use App\Filament\Resources\AdoptionApplicationResource;
 use App\Filament\Resources\AdoptionVaccinationProofResource;
 use App\Filament\Resources\AnimalResource;
-use App\Filament\Resources\ChatMessageResource;
-use App\Filament\Resources\FavoriteResource;
 use App\Filament\Resources\NotificationResource;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserVerificationDocumentResource;
 use App\Models\AdoptionApplication;
 use App\Models\AdoptionVaccinationProof;
 use App\Models\Animal;
-use App\Models\ChatMessage;
-use App\Models\Favorite;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserVerificationDocument;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+});
 
 it('renders every admin resource for an admin', function (string $resource) {
     $this->actingAs(User::factory()->admin()->create())
@@ -32,11 +33,9 @@ it('renders every admin resource for an admin', function (string $resource) {
     UserResource::class,
     UserVerificationDocumentResource::class,
     AnimalResource::class,
-    FavoriteResource::class,
     AdoptionApplicationResource::class,
     AdoptionVaccinationProofResource::class,
     NotificationResource::class,
-    ChatMessageResource::class,
 ]);
 
 it('renders every admin resource create page for an admin', function (string $resource) {
@@ -47,11 +46,9 @@ it('renders every admin resource create page for an admin', function (string $re
     UserResource::class,
     UserVerificationDocumentResource::class,
     AnimalResource::class,
-    FavoriteResource::class,
     AdoptionApplicationResource::class,
     AdoptionVaccinationProofResource::class,
     NotificationResource::class,
-    ChatMessageResource::class,
 ]);
 
 it('renders every admin resource edit page for an admin', function (string $resource, string $model) {
@@ -62,11 +59,9 @@ it('renders every admin resource edit page for an admin', function (string $reso
     [UserResource::class, User::class],
     [UserVerificationDocumentResource::class, UserVerificationDocument::class],
     [AnimalResource::class, Animal::class],
-    [FavoriteResource::class, Favorite::class],
     [AdoptionApplicationResource::class, AdoptionApplication::class],
     [AdoptionVaccinationProofResource::class, AdoptionVaccinationProof::class],
     [NotificationResource::class, Notification::class],
-    [ChatMessageResource::class, ChatMessage::class],
 ]);
 
 it('casts enums and authorizes admins for every ability', function () {

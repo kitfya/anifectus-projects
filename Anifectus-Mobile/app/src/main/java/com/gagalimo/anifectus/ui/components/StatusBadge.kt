@@ -55,6 +55,8 @@ fun StatusBadge(
         "available" -> Triple("Siap Adopsi", StatusSuccess.copy(alpha = 0.15f), StatusSuccess)
         "reserved" -> Triple("Dipesan", StatusInfo.copy(alpha = 0.15f), StatusInfo)
         "adopted" -> Triple("Diadopsi", Color.Gray.copy(alpha = 0.15f), Color.DarkGray)
+        "pet_owner" -> Triple("Pemilik Hewan", StatusInfo.copy(alpha = 0.15f), StatusInfo)
+        "adopter" -> Triple("Adopter", StatusInfo.copy(alpha = 0.15f), StatusInfo)
         else -> Triple(status, StatusInfo.copy(alpha = 0.15f), StatusInfo)
     }
 

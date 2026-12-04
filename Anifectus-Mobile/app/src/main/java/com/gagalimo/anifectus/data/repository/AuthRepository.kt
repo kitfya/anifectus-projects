@@ -2,6 +2,7 @@ package com.gagalimo.anifectus.data.repository
 
 import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
+import com.gagalimo.anifectus.data.api.errorMessage
 import com.gagalimo.anifectus.data.local.TokenManager
 import com.gagalimo.anifectus.data.model.*
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,7 @@ import java.io.File
 
 class AuthRepository(private val context: Context) {
 
-    private val api = ApiClient.getService(context)
+    private val api get() = ApiClient.getService(context)
     val tokenManager = TokenManager(context)
 
     val currentUser: Flow<UserDto?> = tokenManager.userFlow
@@ -27,7 +28,7 @@ class AuthRepository(private val context: Context) {
                 tokenManager.saveAuth(authData.token, authData.user)
                 Result.success(authData.user)
             } else {
-                val errorMsg = response.errorBody()?.string() ?: "Email atau password salah."
+                val errorMsg = response.errorMessage("Email atau password salah.")
                 Result.failure(Exception(errorMsg))
             }
         } catch (e: Exception) {
@@ -43,7 +44,7 @@ class AuthRepository(private val context: Context) {
                 tokenManager.saveAuth(authData.token, authData.user)
                 Result.success(authData.user)
             } else {
-                val errorMsg = response.errorBody()?.string() ?: "Pendaftaran gagal."
+                val errorMsg = response.errorMessage("Pendaftaran gagal.")
                 Result.failure(Exception(errorMsg))
             }
         } catch (e: Exception) {
@@ -74,7 +75,7 @@ class AuthRepository(private val context: Context) {
                 tokenManager.updateUserData(user)
                 Result.success(user)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal memperbarui profil"))
+                Result.failure(Exception(response.errorMessage("Gagal memperbarui profil")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -87,7 +88,7 @@ class AuthRepository(private val context: Context) {
             if (response.isSuccessful) {
                 Result.success("Kata sandi berhasil diperbarui")
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal mengubah kata sandi"))
+                Result.failure(Exception(response.errorMessage("Gagal mengubah kata sandi")))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -99,7 +100,7 @@ class AuthRepository(private val context: Context) {
             val typePart = type.toRequestBody("text/plain".toMediaTypeOrNull())
             val numberPart = number.toRequestBody("text/plain".toMediaTypeOrNull())
             val filePart = MultipartBody.Part.createFormData(
-                "document_file",
+                "file",
                 file.name,
                 file.asRequestBody("image/*".toMediaTypeOrNull())
             )
@@ -109,7 +110,7 @@ class AuthRepository(private val context: Context) {
                 fetchCurrentUser() // refresh user status
                 Result.success(Unit)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal mengunggah dokumen"))
+                Result.failure(Exception(response.errorMessage("Gagal mengunggah dokumen")))
             }
         } catch (e: Exception) {
             Result.failure(e)

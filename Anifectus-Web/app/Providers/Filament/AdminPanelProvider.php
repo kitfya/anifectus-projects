@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\TopFavoritedAnimalsWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -23,15 +24,15 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
-            
             ->id('admin')
             ->path('admin')
+            ->brandName('Anifectus')
             ->login()
             ->colors([
-                'primary' => Color::Amber,
-                'secondary' => Color::Indigo,
+                'primary' => Color::Orange,
+                'secondary' => Color::Stone,
                 'danger' => Color::Red,
-                'warning' => Color::Orange,
+                'warning' => Color::Amber,
             ])
             ->darkMode()
             ->theme(asset('css/filament/admin/theme.css'))
@@ -44,6 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([
                 Widgets\AccountWidget::class,
                 Widgets\FilamentInfoWidget::class,
+                TopFavoritedAnimalsWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

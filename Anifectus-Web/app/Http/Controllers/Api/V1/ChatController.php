@@ -22,30 +22,40 @@ class ChatController extends Controller
     {
         $userId = $request->user()->id;
 
+        $latestIds = ChatMessage::query()
+            ->selectRaw('MAX(id)')
+            ->where(function ($query) use ($userId): void {
+                $query->where('sender_id', $userId)->orWhere('receiver_id', $userId);
+            })
+            ->groupByRaw('CASE WHEN sender_id = ? THEN receiver_id ELSE sender_id END', [$userId]);
+
         $messages = ChatMessage::query()
-            ->where('sender_id', $userId)
-            ->orWhere('receiver_id', $userId)
+            ->whereIn('id', $latestIds)
             ->with(['sender', 'receiver'])
             ->latest('sent_at')
             ->get();
 
-        $grouped = $messages->groupBy(fn (ChatMessage $message): int => $message->sender_id === $userId
+        $unread = ChatMessage::query()
+            ->where('receiver_id', $userId)
+            ->where('delivery_status', '!=', DeliveryStatus::Read)
+            ->selectRaw('sender_id, COUNT(*) as aggregate')
+            ->groupBy('sender_id')
+            ->pluck('aggregate', 'sender_id');
+
+        $otherIds = $messages->map(fn (ChatMessage $message): int => $message->sender_id === $userId
             ? $message->receiver_id
             : $message->sender_id);
 
-        $users = User::whereIn('id', $grouped->keys())->get()->keyBy('id');
+        $users = User::whereIn('id', $otherIds->unique())->get()->keyBy('id');
 
         return response()->json([
-            'data' => $grouped->map(function ($messages, int $otherId) use ($users, $userId): array {
-                $other = $users->get($otherId);
+            'data' => $messages->map(function (ChatMessage $message) use ($users, $userId, $unread): array {
+                $otherId = $message->sender_id === $userId ? $message->receiver_id : $message->sender_id;
 
                 return [
-                    'user' => $other !== null ? new UserSummaryResource($other) : null,
-                    'last_message' => new ChatMessageResource($messages->first()),
-                    'unread_count' => $messages
-                        ->where('receiver_id', $userId)
-                        ->where('delivery_status', '!=', DeliveryStatus::Read)
-                        ->count(),
+                    'user' => $users->has($otherId) ? new UserSummaryResource($users->get($otherId)) : null,
+                    'last_message' => new ChatMessageResource($message),
+                    'unread_count' => (int) ($unread[$otherId] ?? 0),
                 ];
             })->values(),
         ]);

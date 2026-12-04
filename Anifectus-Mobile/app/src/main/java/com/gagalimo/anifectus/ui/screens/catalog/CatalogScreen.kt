@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -14,13 +16,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.gagalimo.anifectus.data.model.AnimalDto
 import com.gagalimo.anifectus.data.model.AnimalFilter
 import com.gagalimo.anifectus.data.repository.AnimalRepository
+import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.data.repository.FavoriteRepository
 import com.gagalimo.anifectus.ui.components.*
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,10 +33,14 @@ import kotlinx.coroutines.launch
 fun CatalogScreen(
     animalRepository: AnimalRepository,
     favoriteRepository: FavoriteRepository,
+    authRepository: AuthRepository,
     initialSpecies: String? = null,
     onNavigateToAnimalDetail: (Int) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val currentUser by authRepository.currentUser.collectAsState(initial = null)
+    val isAdopter = currentUser?.role == "adopter"
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedSpecies by remember { mutableStateOf(initialSpecies) }
     var selectedGender by remember { mutableStateOf<String?>(null) }
@@ -69,14 +78,17 @@ fun CatalogScreen(
                 onFailure = { errorMessage = it.message ?: "Gagal memuat katalog" }
             )
 
-            val favResult = favoriteRepository.getFavorites()
-            favResult.onSuccess { list ->
-                favoritesMap = list.associate { it.animalId to it.id }
+            if (isAdopter) {
+                val favResult = favoriteRepository.getFavorites()
+                favResult.onSuccess { list ->
+                    favoritesMap = list.associate { it.animalId to it.id }
+                }
             }
         }
     }
 
-    LaunchedEffect(selectedSpecies, selectedGender, selectedSize, selectedActivity, selectedSort) {
+    LaunchedEffect(searchQuery, selectedSpecies, selectedGender, selectedSize, selectedActivity, selectedSort, isAdopter) {
+        delay(350)
         fetchAnimals()
     }
 
@@ -114,24 +126,28 @@ fun CatalogScreen(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
-                        IconButton(onClick = {
-                            searchQuery = ""
-                            fetchAnimals()
-                        }) {
+                        IconButton(onClick = { searchQuery = "" }) {
                             Icon(Icons.Default.Close, contentDescription = "Hapus")
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { fetchAnimals() })
             )
 
             // Active Filter Chips indicator
+            val speciesLabels = mapOf("dog" to "Anjing", "cat" to "Kucing", "rabbit" to "Kelinci", "bird" to "Burung")
+            val genderLabels = mapOf("male" to "Jantan", "female" to "Betina")
+            val sizeLabels = mapOf("small" to "Kecil", "medium" to "Sedang", "large" to "Besar")
+            val activityLabels = mapOf("low" to "Rendah", "medium" to "Sedang", "high" to "Tinggi")
+
             val activeFilters = listOfNotNull(
-                selectedSpecies?.let { "Spesies: $it" },
-                selectedGender?.let { "Gender: $it" },
-                selectedSize?.let { "Ukuran: $it" },
-                selectedActivity?.let { "Aktivitas: $it" }
+                selectedSpecies?.let { "Spesies: ${speciesLabels[it] ?: it}" },
+                selectedGender?.let { "Gender: ${genderLabels[it] ?: it}" },
+                selectedSize?.let { "Ukuran: ${sizeLabels[it] ?: it}" },
+                selectedActivity?.let { "Aktivitas: ${activityLabels[it] ?: it}" }
             )
 
             if (activeFilters.isNotEmpty()) {
@@ -153,7 +169,6 @@ fun CatalogScreen(
                             selectedGender = null
                             selectedSize = null
                             selectedActivity = null
-                            fetchAnimals()
                         },
                         contentPadding = PaddingValues(0.dp)
                     ) {
@@ -195,22 +210,24 @@ fun CatalogScreen(
                                 animal = animal,
                                 isFavorite = isFav,
                                 onClick = { onNavigateToAnimalDetail(animal.id) },
-                                onToggleFavorite = {
-                                    scope.launch {
-                                        if (isFav) {
-                                            val favId = favoritesMap[animal.id]
-                                            if (favId != null) {
-                                                favoriteRepository.removeFavorite(favId)
-                                                favoritesMap = favoritesMap - animal.id
-                                            }
-                                        } else {
-                                            val res = favoriteRepository.addFavorite(animal.id)
-                                            res.onSuccess { item ->
-                                                favoritesMap = favoritesMap + (animal.id to item.id)
+                                onToggleFavorite = if (isAdopter) {
+                                    {
+                                        scope.launch {
+                                            if (isFav) {
+                                                val favId = favoritesMap[animal.id]
+                                                if (favId != null) {
+                                                    favoriteRepository.removeFavorite(favId)
+                                                    favoritesMap = favoritesMap - animal.id
+                                                }
+                                            } else {
+                                                val res = favoriteRepository.addFavorite(animal.id)
+                                                res.onSuccess { item ->
+                                                    favoritesMap = favoritesMap + (animal.id to item.id)
+                                                }
                                             }
                                         }
                                     }
-                                }
+                                } else null
                             )
                         }
                     }
@@ -257,7 +274,7 @@ fun CatalogScreen(
                 // Species
                 Text("Spesies", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua" to null, "Anjing" to "dog", "Kucing" to "cat", "Kelinci" to "rabbit").forEach { (label, value) ->
+                    listOf("Semua" to null, "Anjing" to "dog", "Kucing" to "cat", "Kelinci" to "rabbit", "Burung" to "bird").forEach { (label, value) ->
                         FilterChip(
                             selected = selectedSpecies == value,
                             onClick = { selectedSpecies = value },
@@ -312,10 +329,7 @@ fun CatalogScreen(
 
                 PrimaryButton(
                     text = "Terapkan Filter",
-                    onClick = {
-                        showFilterSheet = false
-                        fetchAnimals()
-                    }
+                    onClick = { showFilterSheet = false }
                 )
             }
         }

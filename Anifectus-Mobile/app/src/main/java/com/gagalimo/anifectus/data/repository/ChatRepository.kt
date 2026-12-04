@@ -2,14 +2,15 @@ package com.gagalimo.anifectus.data.repository
 
 import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
+import com.gagalimo.anifectus.data.api.errorMessage
 import com.gagalimo.anifectus.data.model.ApiCollectionResponse
 import com.gagalimo.anifectus.data.model.ChatMessageDto
 import com.gagalimo.anifectus.data.model.ConversationDto
 import com.gagalimo.anifectus.data.model.SendMessageRequest
 
-class ChatRepository(context: Context) {
+class ChatRepository(private val context: Context) {
 
-    private val api = ApiClient.getService(context)
+    private val api get() = ApiClient.getService(context)
 
     suspend fun getConversations(): Result<List<ConversationDto>> {
         return try {
@@ -43,7 +44,7 @@ class ChatRepository(context: Context) {
             if (response.isSuccessful && response.body()?.data != null) {
                 Result.success(response.body()!!.data!!)
             } else {
-                Result.failure(Exception(response.errorBody()?.string() ?: "Gagal mengirim pesan"))
+                Result.failure(Exception(response.errorMessage("Gagal mengirim pesan")))
             }
         } catch (e: Exception) {
             Result.failure(e)

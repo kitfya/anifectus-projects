@@ -4,9 +4,9 @@ import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
 import com.gagalimo.anifectus.data.model.FavoriteItemDto
 
-class FavoriteRepository(context: Context) {
+class FavoriteRepository(private val context: Context) {
 
-    private val api = ApiClient.getService(context)
+    private val api get() = ApiClient.getService(context)
 
     suspend fun getFavorites(): Result<List<FavoriteItemDto>> {
         return try {

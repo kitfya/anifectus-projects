@@ -1,5 +1,10 @@
 package com.gagalimo.anifectus.ui.screens.animal
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,9 +17,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.gagalimo.anifectus.data.repository.AnimalRepository
 import com.gagalimo.anifectus.ui.components.AnifectusTopBar
 import com.gagalimo.anifectus.ui.components.CustomTextField
@@ -38,8 +46,8 @@ fun AddEditAnimalScreen(
     var sizeCategory by remember { mutableStateOf("medium") }
     var activityLevel by remember { mutableStateOf("medium") }
     var healthStatus by remember { mutableStateOf("Sehat, aktif, tidak ada penyakit kronis") }
-    var vaccinationStatus by remember { mutableStateOf("vaccinated") }
-    var sterilizationStatus by remember { mutableStateOf("neutered") }
+    var vaccinationStatus by remember { mutableStateOf(true) }
+    var sterilizationStatus by remember { mutableStateOf(true) }
     var temperament by remember { mutableStateOf("Ramah, penurut, suka bermain") }
     var description by remember { mutableStateOf("") }
     var locationCity by remember { mutableStateOf("Bandar Lampung") }
@@ -48,7 +56,23 @@ fun AddEditAnimalScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showSuccessDialog by remember { mutableStateOf(false) }
 
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    var photoFile by remember { mutableStateOf<File?>(null) }
+
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            photoUri = uri
+            photoFile = runCatching {
+                val file = File.createTempFile("animal_photo", ".jpg", context.cacheDir)
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                file
+            }.getOrNull()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -100,7 +124,7 @@ fun AddEditAnimalScreen(
             Text("Jenis Spesies *", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
             Spacer(modifier = Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("dog" to "Anjing", "cat" to "Kucing", "rabbit" to "Kelinci").forEach { (valKey, label) ->
+                listOf("dog" to "Anjing", "cat" to "Kucing", "rabbit" to "Kelinci", "bird" to "Burung").forEach { (valKey, label) ->
                     FilterChip(
                         selected = species == valKey,
                         onClick = { species = valKey },
@@ -177,9 +201,43 @@ fun AddEditAnimalScreen(
             CustomTextField(
                 value = healthStatus,
                 onValueChange = { healthStatus = it },
-                label = "Kondisi Kesehatan",
+                label = "Kondisi Kesehatan *",
                 placeholder = "Sehat, tidak ada cacat..."
             )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text("Status Vaksinasi *", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = vaccinationStatus,
+                    onClick = { vaccinationStatus = true },
+                    label = { Text("Sudah") }
+                )
+                FilterChip(
+                    selected = !vaccinationStatus,
+                    onClick = { vaccinationStatus = false },
+                    label = { Text("Belum") }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text("Status Sterilisasi *", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = sterilizationStatus,
+                    onClick = { sterilizationStatus = true },
+                    label = { Text("Sudah") }
+                )
+                FilterChip(
+                    selected = !sterilizationStatus,
+                    onClick = { sterilizationStatus = false },
+                    label = { Text("Belum") }
+                )
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -212,20 +270,36 @@ fun AddEditAnimalScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Photo picker mock container
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = PrimaryColor, modifier = Modifier.size(40.dp))
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text("Foto Profil Hewan Siap Diunggah", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                    Text("Foto dokumentasi hewan (JPEG/PNG maks 5 MB)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (photoUri != null) {
+                    AsyncImage(
+                        model = photoUri,
+                        contentDescription = "Foto hewan",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = PrimaryColor, modifier = Modifier.size(40.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("Pilih Foto Hewan", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                        Text("Ketuk untuk memilih foto (JPEG/PNG maks 5 MB)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -235,31 +309,33 @@ fun AddEditAnimalScreen(
                 text = "Simpan & Publikasikan",
                 isLoading = isSubmitting,
                 onClick = {
-                    if (name.isBlank() || breed.isBlank() || description.isBlank() || locationCity.isBlank()) {
+                    val age = ageMonths.toIntOrNull()
+                    if (name.isBlank() || breed.isBlank() || description.isBlank() || locationCity.isBlank() || healthStatus.isBlank()) {
                         errorMessage = "Harap lengkapi semua bidang bertanda bintang (*)."
+                        return@PrimaryButton
+                    }
+                    if (age == null) {
+                        errorMessage = "Usia hewan harus berupa angka (bulan)."
                         return@PrimaryButton
                     }
                     isSubmitting = true
                     errorMessage = null
                     scope.launch {
-                        val dummyPhoto = File.createTempFile("animal_photo", ".jpg")
-                        dummyPhoto.writeBytes(ByteArray(100))
-
                         val res = animalRepository.createAnimal(
                             name = name.trim(),
                             species = species,
                             breed = breed.trim(),
-                            ageMonths = ageMonths.toIntOrNull() ?: 12,
+                            ageMonths = age,
                             gender = gender,
                             sizeCategory = sizeCategory,
                             activityLevel = activityLevel,
-                            healthStatus = healthStatus.ifBlank { null },
+                            healthStatus = healthStatus.trim(),
                             vaccinationStatus = vaccinationStatus,
                             sterilizationStatus = sterilizationStatus,
                             temperament = temperament.ifBlank { null },
                             description = description.trim(),
                             locationCity = locationCity.trim(),
-                            photoFiles = listOf(dummyPhoto)
+                            photoFiles = listOfNotNull(photoFile)
                         )
                         isSubmitting = false
                         res.fold(

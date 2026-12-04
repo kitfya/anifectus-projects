@@ -40,4 +40,11 @@ return [
         'credentials' => env('FCM_CREDENTIALS'),
     ],
 
+    'ollama' => [
+        'enabled' => env('OLLAMA_ENABLED', true),
+        'url' => env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+        'model' => env('OLLAMA_MODEL', 'qwen3-vl:2b-instruct'),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 25),
+    ],
+
 ];

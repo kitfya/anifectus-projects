@@ -103,8 +103,8 @@ class AdoptionApplicationResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('admin_verification_status')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (AdminVerificationStatus $state): string {
+                        return match ($state->value) {
                             'verified' => 'success',
                             'pending' => 'warning',
                             'rejected' => 'danger',
@@ -116,8 +116,8 @@ class AdoptionApplicationResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('owner_decision_status')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (OwnerDecisionStatus $state): string {
+                        return match ($state->value) {
                             'approved' => 'success',
                             'rejected' => 'danger',
                             'pending' => 'warning',
@@ -129,8 +129,8 @@ class AdoptionApplicationResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('handover_status')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (HandoverStatus $state): string {
+                        return match ($state->value) {
                             'completed' => 'success',
                             default => 'gray',
                         };

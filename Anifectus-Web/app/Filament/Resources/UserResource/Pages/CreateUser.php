@@ -8,12 +8,4 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            Actions\CancelAction::make()
-                ->url($this->getResource()::getUrl('index')),
-        ];
-    }
 }

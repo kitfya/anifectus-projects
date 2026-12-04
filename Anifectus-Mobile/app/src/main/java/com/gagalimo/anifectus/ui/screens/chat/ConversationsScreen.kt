@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -70,7 +70,7 @@ fun ConversationsScreen(
             conversations.isEmpty() -> EmptyStateView(
                 title = "Belum Ada Percakapan",
                 message = "Mulai obrolan dengan pemilik hewan langsung melalui tombol 'Chat' di halaman detail hewan.",
-                icon = Icons.Default.Chat,
+                icon = Icons.AutoMirrored.Filled.Chat,
                 modifier = Modifier.padding(innerPadding)
             )
             else -> {
@@ -85,7 +85,7 @@ fun ConversationsScreen(
                                 conversation = item,
                                 onClick = { onNavigateToChatDetail(otherUser.id) }
                             )
-                            Divider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         }
                     }
                 }

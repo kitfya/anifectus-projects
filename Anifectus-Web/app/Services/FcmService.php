@@ -25,18 +25,25 @@ class FcmService
             return;
         }
 
-        Http::withToken($accessToken)
-            ->post("https://fcm.googleapis.com/v1/projects/{$this->projectId()}/messages:send", [
-                'message' => [
-                    'token' => $token,
-                    'notification' => [
-                        'title' => $title,
-                        'body' => $body,
+        try {
+            $response = Http::withToken($accessToken)
+                ->post("https://fcm.googleapis.com/v1/projects/{$this->projectId()}/messages:send", [
+                    'message' => [
+                        'token' => $token,
+                        'notification' => [
+                            'title' => $title,
+                            'body' => $body,
+                        ],
+                        'data' => array_map(static fn (mixed $value): string => (string) $value, $data),
                     ],
-                    'data' => array_map(static fn (mixed $value): string => (string) $value, $data),
-                ],
-            ])
-            ->throw();
+                ]);
+
+            if ($response->failed()) {
+                Log::warning('FCM push notification failed.', ['status' => $response->status()]);
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('FCM push notification failed.', ['message' => $exception->getMessage()]);
+        }
     }
 
     public function configured(): bool

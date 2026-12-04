@@ -78,8 +78,8 @@ class UserResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('role')
                     ->badge()
-                    ->color(function (string $state): string {
-                        return match ($state) {
+                    ->color(function (UserRole $state): string {
+                        return match ($state->value) {
                             'admin' => 'danger',
                             'pet_owner' => 'primary',
                             'adopter' => 'success',

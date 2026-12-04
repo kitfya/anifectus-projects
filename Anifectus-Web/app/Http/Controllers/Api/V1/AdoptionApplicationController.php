@@ -19,6 +19,7 @@ use App\Models\Animal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -48,27 +49,30 @@ class AdoptionApplicationController extends Controller
 
     public function store(StoreAdoptionApplicationRequest $request): JsonResponse
     {
-        $animal = Animal::where('moderation_status', ModerationStatus::Approved)
-            ->where('adoption_status', AdoptionStatus::Available)
-            ->findOrFail($request->integer('animal_id'));
+        $application = DB::transaction(function () use ($request): AdoptionApplication {
+            $animal = Animal::where('moderation_status', ModerationStatus::Approved)
+                ->where('adoption_status', AdoptionStatus::Available)
+                ->lockForUpdate()
+                ->findOrFail($request->integer('animal_id'));
 
-        $alreadyApplied = AdoptionApplication::where('adopter_id', $request->user()->id)
-            ->where('animal_id', $animal->id)
-            ->whereIn('owner_decision_status', [OwnerDecisionStatus::Pending, OwnerDecisionStatus::Approved])
-            ->exists();
+            $alreadyApplied = AdoptionApplication::where('adopter_id', $request->user()->id)
+                ->where('animal_id', $animal->id)
+                ->whereIn('owner_decision_status', [OwnerDecisionStatus::Pending, OwnerDecisionStatus::Approved])
+                ->exists();
 
-        abort_if($alreadyApplied, 422, 'You already have an active application for this animal.');
+            abort_if($alreadyApplied, 422, 'You already have an active application for this animal.');
 
-        $documentPath = $request->file('supporting_document')?->store('adoption-documents', 'local');
+            $documentPath = $request->file('supporting_document')?->store('adoption-documents', 'local');
 
-        $application = AdoptionApplication::create([
-            'animal_id' => $animal->id,
-            'adopter_id' => $request->user()->id,
-            'reason_for_adoption' => $request->string('reason_for_adoption')->toString(),
-            'living_environment' => $request->string('living_environment')->toString(),
-            'experience_level' => $request->input('experience_level'),
-            'supporting_document_url' => $documentPath,
-        ]);
+            return AdoptionApplication::create([
+                'animal_id' => $animal->id,
+                'adopter_id' => $request->user()->id,
+                'reason_for_adoption' => $request->string('reason_for_adoption')->toString(),
+                'living_environment' => $request->string('living_environment')->toString(),
+                'experience_level' => $request->input('experience_level'),
+                'supporting_document_url' => $documentPath,
+            ]);
+        });
 
         return response()->json([
             'data' => new AdoptionApplicationResource($application->load(['animal.owner', 'animal.photos', 'adopter'])),
@@ -98,37 +102,44 @@ class AdoptionApplicationController extends Controller
     {
         $this->authorize('decide', $application);
 
-        abort_unless(
-            $application->admin_verification_status === AdminVerificationStatus::Verified,
-            422,
-            'The application must be verified by an admin before the owner can decide.',
-        );
+        $application = DB::transaction(function () use ($request, $application): AdoptionApplication {
+            $application = AdoptionApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
+            $animal = $application->animal()->lockForUpdate()->firstOrFail();
 
-        abort_unless(
-            $application->owner_decision_status === OwnerDecisionStatus::Pending,
-            422,
-            'This application has already been decided.',
-        );
-
-        $approved = $request->string('decision')->toString() === 'approved';
-
-        if ($approved) {
             abort_unless(
-                $application->animal->adoption_status === AdoptionStatus::Available,
+                $application->admin_verification_status === AdminVerificationStatus::Verified,
                 422,
-                'This animal is no longer available for adoption.',
+                'The application must be verified by an admin before the owner can decide.',
             );
-        }
 
-        $application->update([
-            'owner_decision_status' => $approved ? OwnerDecisionStatus::Approved : OwnerDecisionStatus::Rejected,
-            'owner_notes' => $request->input('owner_notes'),
-            'decided_at' => now(),
-        ]);
+            abort_unless(
+                $application->owner_decision_status === OwnerDecisionStatus::Pending,
+                422,
+                'This application has already been decided.',
+            );
 
-        if ($approved) {
-            $application->animal->update(['adoption_status' => AdoptionStatus::Reserved]);
-        }
+            $approved = $request->string('decision')->toString() === 'approved';
+
+            if ($approved) {
+                abort_unless(
+                    $animal->adoption_status === AdoptionStatus::Available,
+                    422,
+                    'This animal is no longer available for adoption.',
+                );
+            }
+
+            $application->update([
+                'owner_decision_status' => $approved ? OwnerDecisionStatus::Approved : OwnerDecisionStatus::Rejected,
+                'owner_notes' => $request->input('owner_notes'),
+                'decided_at' => now(),
+            ]);
+
+            if ($approved) {
+                $animal->update(['adoption_status' => AdoptionStatus::Reserved]);
+            }
+
+            return $application;
+        });
 
         return response()->json([
             'data' => new AdoptionApplicationResource($application->load(['animal.owner', 'adopter'])),
@@ -139,32 +150,39 @@ class AdoptionApplicationController extends Controller
     {
         $this->authorize('updateHandover', $application);
 
-        abort_unless(
-            $application->owner_decision_status === OwnerDecisionStatus::Approved,
-            422,
-            'The owner must approve the application before handover.',
-        );
+        $application = DB::transaction(function () use ($request, $application): AdoptionApplication {
+            $application = AdoptionApplication::whereKey($application->id)->lockForUpdate()->firstOrFail();
+            $animal = $application->animal()->lockForUpdate()->firstOrFail();
 
-        $status = HandoverStatus::from($request->string('handover_status')->toString());
-
-        if ($status === HandoverStatus::Completed) {
             abort_unless(
-                $application->vaccinationProofs()
-                    ->where('adopter_confirmation_status', AdopterConfirmationStatus::Confirmed)
-                    ->exists(),
+                $application->owner_decision_status === OwnerDecisionStatus::Approved,
                 422,
-                'A confirmed vaccination proof is required before completing the handover.',
+                'The owner must approve the application before handover.',
             );
-        }
 
-        $application->update([
-            'handover_status' => $status,
-            'handover_notes' => $request->input('handover_notes'),
-        ]);
+            $status = HandoverStatus::from($request->string('handover_status')->toString());
 
-        if ($status === HandoverStatus::Completed) {
-            $application->animal->update(['adoption_status' => AdoptionStatus::Adopted]);
-        }
+            if ($status === HandoverStatus::Completed) {
+                abort_unless(
+                    $application->vaccinationProofs()
+                        ->where('adopter_confirmation_status', AdopterConfirmationStatus::Confirmed)
+                        ->exists(),
+                    422,
+                    'A confirmed vaccination proof is required before completing the handover.',
+                );
+            }
+
+            $application->update([
+                'handover_status' => $status,
+                'handover_notes' => $request->input('handover_notes'),
+            ]);
+
+            if ($status === HandoverStatus::Completed) {
+                $animal->update(['adoption_status' => AdoptionStatus::Adopted]);
+            }
+
+            return $application;
+        });
 
         return response()->json([
             'data' => new AdoptionApplicationResource($application->load(['animal.owner', 'adopter'])),

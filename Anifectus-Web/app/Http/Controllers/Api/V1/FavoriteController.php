@@ -10,18 +10,25 @@ use App\Models\Animal;
 use App\Models\Favorite;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class FavoriteController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request): JsonResponse
     {
         $favorites = $request->user()->favorites()
+            ->whereHas('animal', fn ($query) => $query->where('moderation_status', ModerationStatus::Approved))
             ->with(['animal.owner', 'animal.photos'])
             ->latest('created_at')
             ->get();
 
-        return AnimalResource::collection($favorites->pluck('animal')->filter());
+        return response()->json([
+            'data' => $favorites->map(fn (Favorite $favorite): array => [
+                'id' => $favorite->id,
+                'animal_id' => $favorite->animal_id,
+                'animal' => new AnimalResource($favorite->animal),
+                'created_at' => $favorite->created_at,
+            ])->values(),
+        ]);
     }
 
     public function store(StoreFavoriteRequest $request): JsonResponse
@@ -29,12 +36,21 @@ class FavoriteController extends Controller
         $animal = Animal::where('moderation_status', ModerationStatus::Approved)
             ->findOrFail($request->integer('animal_id'));
 
-        Favorite::firstOrCreate([
+        $favorite = Favorite::firstOrCreate([
             'adopter_id' => $request->user()->id,
             'animal_id' => $animal->id,
         ]);
 
-        return response()->json(['data' => ['animal_id' => $animal->id]], 201);
+        $animal->load(['owner', 'photos']);
+
+        return response()->json([
+            'data' => [
+                'id' => $favorite->id,
+                'animal_id' => $animal->id,
+                'animal' => new AnimalResource($animal),
+                'created_at' => $favorite->created_at,
+            ],
+        ], 201);
     }
 
     public function destroy(Favorite $favorite): JsonResponse

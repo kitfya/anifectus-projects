@@ -48,7 +48,7 @@ fun RegisterScreen(
     Scaffold(
         topBar = {
             AnifectusTopBar(
-                title = "Daftar Akun Baru",
+                title = "",
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -66,13 +66,13 @@ fun RegisterScreen(
 
             Text(
                 text = "Buat Akun Anifectus",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "Pilih peran Anda dan lengkapi data di bawah ini",
+                text = "Bergabunglah dengan komunitas adopter & pemilik anabul.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

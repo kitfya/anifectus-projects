@@ -18,8 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gagalimo.anifectus.data.model.AnimalDto
 import com.gagalimo.anifectus.data.model.SpkPreferenceRequest
+import com.gagalimo.anifectus.data.model.SpkResult
 import com.gagalimo.anifectus.data.repository.FavoriteRepository
 import com.gagalimo.anifectus.data.repository.SpkRepository
 import com.gagalimo.anifectus.ui.components.*
@@ -41,7 +41,7 @@ fun SpkRecommendationScreen(
     var activityLevel by remember { mutableStateOf<String?>("medium") }
     var city by remember { mutableStateOf("") }
 
-    var recommendations by remember { mutableStateOf<List<AnimalDto>?>(null) }
+    var recommendations by remember { mutableStateOf<SpkResult?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -65,7 +65,8 @@ fun SpkRecommendationScreen(
                 ageMax = ageMax,
                 sizeCategory = sizeCategory,
                 activityLevel = activityLevel,
-                locationCity = city.ifBlank { null }
+                locationCity = city.ifBlank { null },
+                ai = true
             )
 
             val result = spkRepository.getRecommendations(request)
@@ -212,7 +213,8 @@ fun SpkRecommendationScreen(
             }
         } else {
             // Results list
-            val results = recommendations!!
+            val result = recommendations!!
+            val results = result.animals
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -233,6 +235,29 @@ fun SpkRecommendationScreen(
                     )
                     TextButton(onClick = { recommendations = null }) {
                         Text("Ubah Preferensi")
+                    }
+                }
+
+                result.insight?.let { insight ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "Saran AI",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryColor
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(text = insight, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
 

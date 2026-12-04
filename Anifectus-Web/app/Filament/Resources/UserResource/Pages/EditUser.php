@@ -13,8 +13,6 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CancelAction::make()
-                ->url($this->getResource()::getUrl('index')),
             Actions\DeleteAction::make()
                 ->icon('heroicon-m-trash')
                 ->color('danger'),

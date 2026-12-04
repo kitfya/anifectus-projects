@@ -49,6 +49,12 @@ class VaccinationProofController extends Controller
     {
         $this->authorize('confirm', $proof);
 
+        abort_unless(
+            $proof->adopter_confirmation_status === AdopterConfirmationStatus::Pending,
+            422,
+            'This vaccination proof has already been confirmed or rejected.',
+        );
+
         $confirmed = $request->string('status')->toString() === 'confirmed';
 
         $proof->update([

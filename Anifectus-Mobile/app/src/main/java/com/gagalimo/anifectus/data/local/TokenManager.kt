@@ -81,8 +81,15 @@ class TokenManager(private val context: Context) {
     }
 
     suspend fun setBaseUrl(url: String) {
+        val trimmed = url.trim().trimEnd('/')
+        val withScheme = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            trimmed
+        } else {
+            "http://$trimmed"
+        }
+        val base = if (withScheme.endsWith("/api/v1")) withScheme else "$withScheme/api/v1"
         context.dataStore.edit { prefs ->
-            prefs[KEY_BASE_URL] = if (url.endsWith("/")) url else "$url/"
+            prefs[KEY_BASE_URL] = "$base/"
         }
     }
 
