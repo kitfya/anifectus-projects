@@ -55,5 +55,5 @@ data class ChangePasswordRequest(
 data class UpdateProfileRequest(
     @SerializedName("name") val name: String,
     @SerializedName("phone") val phone: String?,
-    @SerializedName("preferred_locale") val preferredLocale: String? = "id"
+    @SerializedName("preferred_locale") val preferredLocale: String? = null
 )

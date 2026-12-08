@@ -20,6 +20,8 @@ class ChatMessageResource extends JsonResource
             'message_text' => $this->message_text,
             'delivery_status' => $this->delivery_status,
             'sent_at' => $this->sent_at,
+            'sender' => new UserSummaryResource($this->whenLoaded('sender')),
+            'receiver' => new UserSummaryResource($this->whenLoaded('receiver')),
         ];
     }
 }

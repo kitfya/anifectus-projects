@@ -13,13 +13,17 @@ use App\Models\Favorite;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserVerificationDocument;
+use App\Notifications\AppNotification;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -158,6 +162,8 @@ it('runs the adoption flow through handover and vaccination confirmation', funct
 
     $application->update(['admin_verification_status' => AdminVerificationStatus::Verified]);
 
+    expect($owner->appNotifications()->where('title', 'Application verified')->exists())->toBeTrue();
+
     $this->postJson('/api/v1/adoption-applications/'.$application->id.'/decision', [
         'decision' => 'approved',
         'owner_notes' => 'Welcome home.',
@@ -281,14 +287,100 @@ it('sends and reads chat messages with realtime events', function () {
     $this->getJson('/api/v1/chat/messages?user_id='.$sender->id)
         ->assertOk()
         ->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.message_text', 'Hello there.');
+        ->assertJsonPath('data.0.message_text', 'Hello there.')
+        ->assertJsonPath('data.0.sender.name', $sender->name)
+        ->assertJsonPath('data.0.receiver.name', $receiver->name);
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Read);
+
+    Sanctum::actingAs($sender);
+    $this->postJson('/api/v1/chat/messages', [
+        'receiver_id' => $receiver->id,
+        'message_text' => 'Second message.',
+    ])->assertCreated();
+
+    Sanctum::actingAs($receiver);
+    $this->getJson('/api/v1/chat/messages?user_id='.$sender->id)
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.1.message_text', 'Second message.');
 
     $this->getJson('/api/v1/chat/conversations')
         ->assertOk()
         ->assertJsonPath('data.0.user.id', $sender->id)
         ->assertJsonPath('data.0.unread_count', 0);
+});
+
+it('sends a password reset link and resets the password', function () {
+    NotificationFacade::fake();
+
+    $user = User::factory()->create(['password' => Hash::make('oldpassword')]);
+
+    $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])
+        ->assertOk();
+
+    NotificationFacade::assertSentTo($user, ResetPassword::class);
+
+    $token = Password::createToken($user);
+
+    $this->post('/reset-password', [
+        'token' => $token,
+        'email' => $user->email,
+        'password' => 'newpassword123',
+        'password_confirmation' => 'newpassword123',
+    ])->assertRedirect('/');
+
+    expect(Hash::check('newpassword123', $user->fresh()->password))->toBeTrue();
+});
+
+it('creates public forum threads and comments with author notifications', function () {
+    NotificationFacade::fake();
+
+    $author = User::factory()->adopter()->create();
+    $commenter = User::factory()->petOwner()->create();
+
+    Sanctum::actingAs($author);
+
+    $threadId = $this->postJson('/api/v1/forum/threads', [
+        'title' => 'Tips merawat kucing adopsi',
+        'body' => 'Bagikan pengalaman kalian di sini.',
+        'category' => 'tips',
+    ])->assertCreated()
+        ->assertJsonPath('data.author.name', $author->name)
+        ->json('data.id');
+
+    Sanctum::actingAs($commenter);
+
+    $this->getJson('/api/v1/forum/threads?q=kucing&category=tips')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $threadId)
+        ->assertJsonPath('data.0.comments_count', 0);
+
+    $this->postJson("/api/v1/forum/threads/{$threadId}/comments", [
+        'body' => 'Terima kasih tipsnya!',
+    ])->assertCreated()
+        ->assertJsonPath('data.author.name', $commenter->name);
+
+    $this->getJson("/api/v1/forum/threads/{$threadId}")
+        ->assertOk()
+        ->assertJsonPath('data.comments.0.body', 'Terima kasih tipsnya!')
+        ->assertJsonPath('data.comments_count', 1);
+
+    NotificationFacade::assertSentTo($author, AppNotification::class);
+});
+
+it('requires a verified account to post in the forum', function () {
+    $pending = User::factory()->create([
+        'role' => 'adopter',
+        'verification_status' => 'pending',
+    ]);
+
+    Sanctum::actingAs($pending);
+
+    $this->postJson('/api/v1/forum/threads', [
+        'title' => 'Halo',
+        'body' => 'Belum terverifikasi.',
+    ])->assertForbidden();
 });
 
 it('recommends animals using the weighted spk score', function () {
@@ -323,6 +415,17 @@ it('recommends animals using the weighted spk score', function () {
         ->assertOk()
         ->assertJsonCount(0, 'data')
         ->assertJsonPath('meta.suggestion', 'No animals meet the minimum score. Try relaxing your preferences.');
+});
+
+it('allows pet owners to use spk recommendations', function () {
+    $owner = User::factory()->petOwner()->create();
+    Animal::factory()->approved()->create(['species' => 'cat']);
+
+    Sanctum::actingAs($owner);
+
+    $this->getJson('/api/v1/spk/recommendations?species=cat')
+        ->assertOk()
+        ->assertJsonCount(1, 'data');
 });
 
 it('adds an optional ollama insight to spk recommendations', function () {
@@ -389,4 +492,16 @@ it('uploads verification documents privately and resets verification to pending'
 
     $this->assertDatabaseHas('user_verification_documents', ['user_id' => $user->id]);
     expect($user->fresh()->verification_status->value)->toBe('pending');
+});
+
+it('serves a public share page only for approved animals', function () {
+    $approved = Animal::factory()->approved()->create(['name' => 'Mochi']);
+
+    $this->get('/hewan/'.$approved->id)
+        ->assertOk()
+        ->assertSee('Mochi');
+
+    $pending = Animal::factory()->create(['name' => 'Belum Disetujui']);
+
+    $this->get('/hewan/'.$pending->id)->assertNotFound();
 });

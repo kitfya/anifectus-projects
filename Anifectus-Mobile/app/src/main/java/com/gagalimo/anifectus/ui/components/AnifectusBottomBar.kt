@@ -14,10 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gagalimo.anifectus.ui.theme.BorderSoft
+import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.TextTertiary
 
 sealed class BottomNavItem(
     val route: String,
@@ -29,7 +34,7 @@ sealed class BottomNavItem(
     object Spk : BottomNavItem("spk", "Match Paw", Icons.Default.AutoAwesome)
     object Adoptions : BottomNavItem("adoptions", "Adopsi", Icons.AutoMirrored.Filled.Assignment)
     object MyAnimals : BottomNavItem("my_animals", "Hewan Saya", Icons.Default.Pets)
-    object Chat : BottomNavItem("conversations", "Chat", Icons.AutoMirrored.Filled.Chat)
+    object Forum : BottomNavItem("forum", "Forum", Icons.AutoMirrored.Filled.Chat)
     object Profile : BottomNavItem("profile", "Profil", Icons.Default.Person)
 }
 
@@ -44,7 +49,7 @@ fun AnifectusBottomBar(
             BottomNavItem.Home,
             BottomNavItem.MyAnimals,
             BottomNavItem.Adoptions,
-            BottomNavItem.Chat,
+            BottomNavItem.Forum,
             BottomNavItem.Profile
         )
     } else {
@@ -53,67 +58,77 @@ fun AnifectusBottomBar(
             BottomNavItem.Catalog,
             BottomNavItem.Spk,
             BottomNavItem.Adoptions,
+            BottomNavItem.Forum,
             BottomNavItem.Profile
         )
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        shadowElevation = 12.dp
+        color = Color.White.copy(alpha = 0.97f),
+        shadowElevation = 18.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEachIndexed { index, item ->
-                val selected = currentRoute == item.route
-                val isCenter = index == 2
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = BorderSoft, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val selected = currentRoute == item.route
+                    val isCenter = item.route == "spk"
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onNavigate(item.route) }
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (isCenter) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { onNavigate(item.route) }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (isCenter) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .shadow(
+                                        elevation = 10.dp,
+                                        shape = CircleShape,
+                                        spotColor = PrimaryColor.copy(alpha = 0.45f),
+                                        ambientColor = PrimaryColor.copy(alpha = 0.25f)
+                                    )
+                                    .clip(CircleShape)
+                                    .background(PrimaryColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.title,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(23.dp)
+                                )
+                            }
+                        } else {
                             Icon(
                                 imageVector = item.icon,
                                 contentDescription = item.title,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
+                                tint = if (selected) PrimaryColor else TextTertiary,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                    } else {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.title,
-                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(23.dp)
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = item.title,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected || isCenter) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected || isCenter) PrimaryColor else TextTertiary,
+                            maxLines = 1
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected || isCenter) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected || isCenter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
         }

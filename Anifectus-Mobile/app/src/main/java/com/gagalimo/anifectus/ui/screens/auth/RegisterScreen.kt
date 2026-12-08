@@ -48,7 +48,8 @@ fun RegisterScreen(
     Scaffold(
         topBar = {
             AnifectusTopBar(
-                title = "",
+                title = "Daftar Akun",
+                subtitle = "Bergabung dengan komunitas Anifectus",
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -116,7 +117,7 @@ fun RegisterScreen(
                     modifier = Modifier
                         .weight(1f)
                         .clickable { selectedRole = "adopter" },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (isAdopter) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                     ),
@@ -154,7 +155,7 @@ fun RegisterScreen(
                     modifier = Modifier
                         .weight(1f)
                         .clickable { selectedRole = "pet_owner" },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (isOwner) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                     ),

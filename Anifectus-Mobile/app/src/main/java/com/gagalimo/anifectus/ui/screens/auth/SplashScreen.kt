@@ -2,6 +2,7 @@ package com.gagalimo.anifectus.ui.screens.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -12,13 +13,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gagalimo.anifectus.R
 import com.gagalimo.anifectus.data.local.TokenManager
+import com.gagalimo.anifectus.ui.theme.BorderSoft
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 
 @Composable
@@ -44,14 +48,23 @@ fun SplashScreen(
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                painter = painterResource(R.drawable.anifectus_logo),
-                contentDescription = "Logo Anifectus",
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .size(132.dp)
+                    .size(144.dp)
                     .clip(CircleShape)
-            )
+                    .background(Color.White)
+                    .border(1.dp, BorderSoft, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.anifectus_logo),
+                    contentDescription = "Logo Anifectus",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(128.dp)
+                        .clip(CircleShape)
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -67,7 +80,7 @@ fun SplashScreen(
             Text(
                 text = "Temukan Sahabat Barumu",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextSecondary
             )
 
             Spacer(modifier = Modifier.height(32.dp))

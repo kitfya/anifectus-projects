@@ -11,13 +11,22 @@ export default defineConfig({
       fonts: [
         bunny("Plus Jakarta Sans", {
           weights: [400, 500, 600, 700],
+          optimizedFallbacks: false,
+        }),
+        bunny("Inter", {
+          weights: [400, 500, 600],
+          optimizedFallbacks: false,
+        }),
+        bunny("Inter Tight", {
+          weights: [400, 500],
+          optimizedFallbacks: false,
         }),
       ],
     }),
     tailwindcss(),
   ],
   server: {
-    host: "0.0.0.0",
+    host: "localhost",
     watch: {
       ignored: ["**/storage/framework/views/**"],
     },

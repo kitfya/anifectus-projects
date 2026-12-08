@@ -1,5 +1,6 @@
 package com.gagalimo.anifectus.ui.screens.notifications
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,28 +22,45 @@ import androidx.compose.ui.unit.dp
 import com.gagalimo.anifectus.data.model.NotificationDto
 import com.gagalimo.anifectus.data.repository.NotificationRepository
 import com.gagalimo.anifectus.ui.components.*
+import com.gagalimo.anifectus.ui.theme.BorderSoft
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.SoftCream
+import com.gagalimo.anifectus.ui.theme.TextSecondary
+import com.gagalimo.anifectus.ui.theme.TextTertiary
 import kotlinx.coroutines.launch
 
 @Composable
 fun NotificationsScreen(
     notificationRepository: NotificationRepository,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenAdoption: (Int) -> Unit,
+    onOpenAnimal: (Int) -> Unit,
+    onOpenForum: () -> Unit,
+    onOpenForumThread: (Int) -> Unit,
+    onOpenProfile: () -> Unit
 ) {
     var notifications by remember { mutableStateOf<List<NotificationDto>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var isLoadingMore by remember { mutableStateOf(false) }
+    var currentPage by remember { mutableStateOf(1) }
+    var lastPage by remember { mutableStateOf(1) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
 
-    fun loadNotifications() {
-        isLoading = true
+    fun loadNotifications(page: Int = 1, showLoading: Boolean = true) {
+        if (showLoading) isLoading = true else isLoadingMore = true
         errorMessage = null
         scope.launch {
-            val result = notificationRepository.getNotifications()
+            val result = notificationRepository.getNotifications(page)
             isLoading = false
+            isLoadingMore = false
             result.fold(
-                onSuccess = { notifications = it },
+                onSuccess = { response ->
+                    currentPage = response.meta?.currentPage ?: page
+                    lastPage = response.meta?.lastPage ?: page
+                    notifications = if (page == 1) response.data else notifications + response.data
+                },
                 onFailure = { errorMessage = it.message ?: "Gagal memuat notifikasi" }
             )
         }
@@ -56,17 +74,30 @@ fun NotificationsScreen(
         topBar = {
             AnifectusTopBar(
                 title = "Notifikasi",
+                subtitle = "Pembaruan adopsi dan akunmu",
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack,
                 actions = {
                     if (notifications.any { !it.isRead }) {
-                        IconButton(onClick = {
-                            scope.launch {
-                                notificationRepository.markAllAsRead()
-                                notifications = notifications.map { it.copy(isRead = true) }
-                            }
-                        }) {
-                            Icon(Icons.Default.DoneAll, contentDescription = "Tandai Semua Dibaca", tint = PrimaryColor)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .clickable {
+                                    scope.launch {
+                                        notificationRepository.markAllAsRead()
+                                        notifications = notifications.map { it.copy(isRead = true) }
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.DoneAll,
+                                contentDescription = "Tandai Semua Dibaca",
+                                tint = PrimaryColor,
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                     }
                 }
@@ -90,7 +121,9 @@ fun NotificationsScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .padding(innerPadding),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(notifications, key = { it.id }) { item ->
                         NotificationItem(
@@ -104,9 +137,33 @@ fun NotificationsScreen(
                                         }
                                     }
                                 }
+                                when (item.referenceType) {
+                                    "adoption_application" -> item.referenceId?.let(onOpenAdoption)
+                                    "animal" -> item.referenceId?.let(onOpenAnimal)
+                                    "chat_message" -> onOpenForum()
+                                    "forum_thread" -> item.referenceId?.let(onOpenForumThread)
+                                    "user_verification" -> onOpenProfile()
+                                }
                             }
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
+                    if (currentPage < lastPage) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isLoadingMore) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                } else {
+                                    OutlinedButton(onClick = { loadNotifications(currentPage + 1, showLoading = false) }) {
+                                        Text("Muat Notifikasi Lainnya")
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -119,49 +176,65 @@ private fun NotificationItem(
     notification: NotificationDto,
     onClick: () -> Unit
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .background(if (notification.isRead) MaterialTheme.colorScheme.surface else PrimaryColor.copy(alpha = 0.05f))
-            .padding(16.dp),
-        verticalAlignment = Alignment.Top
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (notification.isRead) MaterialTheme.colorScheme.surface else SoftCream,
+        border = BorderStroke(1.dp, BorderSoft.copy(alpha = 0.7f))
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(if (notification.isRead) Color.LightGray.copy(alpha = 0.3f) else PrimaryColor.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            Icon(
-                imageVector = Icons.Default.Notifications,
-                contentDescription = null,
-                tint = if (notification.isRead) Color.Gray else PrimaryColor,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (notification.isRead) BorderSoft.copy(alpha = 0.5f) else Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Notifications,
+                    contentDescription = null,
+                    tint = if (notification.isRead) TextTertiary else PrimaryColor,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
 
-        Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = notification.title,
-                fontWeight = if (notification.isRead) FontWeight.SemiBold else FontWeight.Bold,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = notification.body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = notification.sentAt?.take(16) ?: "",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.Gray
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = notification.title,
+                    fontWeight = if (notification.isRead) FontWeight.SemiBold else FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = notification.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = notification.sentAt?.take(16) ?: "",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Normal,
+                    color = TextTertiary
+                )
+            }
+
+            if (!notification.isRead) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryColor)
+                )
+            }
         }
     }
 }

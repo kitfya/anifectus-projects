@@ -1,10 +1,13 @@
 package com.gagalimo.anifectus.ui.screens.auth
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,14 +34,18 @@ import com.gagalimo.anifectus.R
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.ui.components.CustomTextField
 import com.gagalimo.anifectus.ui.components.PrimaryButton
+import com.gagalimo.anifectus.ui.theme.BorderSoft
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.StatusDangerLight
+import com.gagalimo.anifectus.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     authRepository: AuthRepository,
     onLoginSuccess: () -> Unit,
-    onNavigateToRegister: () -> Unit
+    onNavigateToRegister: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -62,11 +70,20 @@ fun LoginScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = { showServerConfigDialog = true }) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.dp, BorderSoft, CircleShape)
+                        .clickable { showServerConfigDialog = true },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = "Pengaturan Server",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = TextSecondary,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -82,14 +99,23 @@ fun LoginScreen(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            Image(
-                painter = painterResource(R.drawable.anifectus_logo),
-                contentDescription = "Logo Anifectus",
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(104.dp)
                     .clip(CircleShape)
-            )
+                    .background(Color.White)
+                    .border(1.dp, BorderSoft, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.anifectus_logo),
+                    contentDescription = "Logo Anifectus",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(92.dp)
+                        .clip(CircleShape)
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -114,15 +140,15 @@ fun LoginScreen(
 
             if (!errorMessage.isNullOrBlank()) {
                 Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.medium,
+                    color = StatusDangerLight,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp)
                 ) {
                     Text(
                         text = errorMessage!!,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(12.dp)
                     )
@@ -164,7 +190,22 @@ fun LoginScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Text(
+                    text = "Lupa kata sandi?",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PrimaryColor,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .clickable(onClick = onNavigateToForgotPassword)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             PrimaryButton(
                 text = "Masuk",
@@ -212,6 +253,8 @@ fun LoginScreen(
         var tempUrl by remember { mutableStateOf(customBaseUrl) }
         AlertDialog(
             onDismissRequest = { showServerConfigDialog = false },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = Color.White,
             title = { Text("Pengaturan Alamat Server API") },
             text = {
                 Column {

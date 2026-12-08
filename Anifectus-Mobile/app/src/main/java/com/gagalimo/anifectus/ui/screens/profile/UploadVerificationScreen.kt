@@ -23,9 +23,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.gagalimo.anifectus.data.repository.AuthRepository
+import com.gagalimo.anifectus.ui.components.AnifectusChip
 import com.gagalimo.anifectus.ui.components.AnifectusTopBar
 import com.gagalimo.anifectus.ui.components.PrimaryButton
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.SoftCream
+import com.gagalimo.anifectus.ui.theme.StatusDangerLight
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -62,6 +65,7 @@ fun UploadVerificationScreen(
         topBar = {
             AnifectusTopBar(
                 title = "Verifikasi Identitas",
+                subtitle = "Unggah dokumen untuk verifikasi akun",
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -78,8 +82,8 @@ fun UploadVerificationScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                shape = RoundedCornerShape(14.dp)
+                colors = CardDefaults.cardColors(containerColor = SoftCream),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Info, contentDescription = null, tint = PrimaryColor)
@@ -95,8 +99,8 @@ fun UploadVerificationScreen(
 
             if (!errorMessage.isNullOrBlank()) {
                 Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.medium,
+                    color = StatusDangerLight,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp)
@@ -110,7 +114,7 @@ fun UploadVerificationScreen(
                 }
             }
 
-            Text("Jenis Dokumen Identitas", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+            Text("Jenis Dokumen Identitas", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,14 +123,10 @@ fun UploadVerificationScreen(
                     "house_photo" to "Foto Rumah",
                     "other" to "Lainnya"
                 ).forEach { (valKey, label) ->
-                    FilterChip(
+                    AnifectusChip(
+                        text = label,
                         selected = documentType == valKey,
-                        onClick = { documentType = valKey },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryColor,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                        onClick = { documentType = valKey }
                     )
                 }
             }
@@ -141,8 +141,9 @@ fun UploadVerificationScreen(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, com.gagalimo.anifectus.ui.theme.BorderSoft)
             ) {
                 if (documentUri != null) {
                     AsyncImage(

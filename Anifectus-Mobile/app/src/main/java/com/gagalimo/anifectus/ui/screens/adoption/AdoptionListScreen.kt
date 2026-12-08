@@ -1,5 +1,6 @@
 package com.gagalimo.anifectus.ui.screens.adoption
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,6 +23,9 @@ import com.gagalimo.anifectus.data.model.AdoptionApplicationDto
 import com.gagalimo.anifectus.data.repository.AdoptionRepository
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.ui.components.*
+import com.gagalimo.anifectus.ui.theme.BorderSoft
+import com.gagalimo.anifectus.ui.theme.TextSecondary
+import com.gagalimo.anifectus.ui.theme.TextTertiary
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,7 +70,8 @@ fun AdoptionListScreen(
     Scaffold(
         topBar = {
             AnifectusTopBar(
-                title = "Riwayat & Pengajuan Adopsi"
+                title = "Pengajuan Adopsi",
+                subtitle = "Pantau status pengajuan adopsi"
             )
         }
     ) { innerPadding ->
@@ -74,19 +81,21 @@ fun AdoptionListScreen(
                 .padding(innerPadding)
         ) {
             if (isPetOwner) {
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = MaterialTheme.colorScheme.surface
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Tab(
+                    AnifectusChip(
+                        text = "Pengajuan Masuk",
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("Pengajuan Masuk") }
+                        modifier = Modifier.weight(1f)
                     )
-                    Tab(
+                    AnifectusChip(
+                        text = "Pengajuan Saya",
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("Pengajuan Saya") }
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -114,9 +123,9 @@ fun AdoptionListScreen(
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(vertical = 12.dp)
+                            .padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp, )
                     ) {
                         items(applications, key = { it.id }) { item ->
                             AdoptionApplicationCard(
@@ -136,13 +145,18 @@ private fun AdoptionApplicationCard(
     application: AdoptionApplicationDto,
     onClick: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = 8.dp,
+                shape = RoundedCornerShape(16.dp),
+                spotColor = Color(0xFF292524).copy(alpha = 0.06f)
+            )
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, BorderSoft.copy(alpha = 0.8f))
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -153,7 +167,7 @@ private fun AdoptionApplicationCard(
                 contentDescription = application.animal?.name,
                 modifier = Modifier
                     .size(72.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .clip(RoundedCornerShape(14.dp)),
                 contentScale = ContentScale.Crop
             )
 
@@ -167,7 +181,7 @@ private fun AdoptionApplicationCard(
                 ) {
                     Text(
                         text = application.animal?.name ?: "Hewan Adopsi",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     StatusBadge(status = application.ownerDecisionStatus)
@@ -178,7 +192,7 @@ private fun AdoptionApplicationCard(
                 Text(
                     text = "Pemohon: ${application.adopter?.name ?: "-"}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))

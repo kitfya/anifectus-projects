@@ -76,6 +76,17 @@ class AdoptionApplicationObserver
                 );
             }
 
+            if ($application->admin_verification_status === AdminVerificationStatus::Verified) {
+                $application->animal?->owner?->notify(
+                    new AppNotification(
+                        'Application verified',
+                        "An adoption application for {$animalName} has been verified and is ready for your decision.",
+                        NotificationReferenceType::AdoptionApplication,
+                        $application->id,
+                    ),
+                );
+            }
+
             return;
         }
 

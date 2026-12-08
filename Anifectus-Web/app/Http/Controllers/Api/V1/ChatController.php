@@ -75,14 +75,19 @@ class ChatController extends Controller
             ->update(['delivery_status' => DeliveryStatus::Read->value]);
 
         $messages = ChatMessage::query()
+            ->with(['sender', 'receiver'])
             ->where(function ($query) use ($userId, $otherId): void {
                 $query->where('sender_id', $userId)->where('receiver_id', $otherId);
             })
             ->orWhere(function ($query) use ($userId, $otherId): void {
                 $query->where('sender_id', $otherId)->where('receiver_id', $userId);
             })
-            ->orderBy('sent_at')
+            ->orderByDesc('sent_at')
+            ->orderByDesc('id')
             ->paginate($request->integer('per_page', 50));
+
+        // Mobile always reads page 1; keep the newest messages and restore chat order.
+        $messages->setCollection($messages->getCollection()->reverse()->values());
 
         return ChatMessageResource::collection($messages);
     }
@@ -104,6 +109,8 @@ class ChatController extends Controller
         ]);
 
         broadcast(new ChatMessageSent($message));
+
+        $message->load(['sender', 'receiver']);
 
         return response()->json([
             'data' => new ChatMessageResource($message),

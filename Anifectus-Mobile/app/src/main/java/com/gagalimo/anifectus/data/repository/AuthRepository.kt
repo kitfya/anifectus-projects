@@ -36,6 +36,22 @@ class AuthRepository(private val context: Context) {
         }
     }
 
+    suspend fun forgotPassword(email: String): Result<String> {
+        return try {
+            val response = api.forgotPassword(mapOf("email" to email))
+            if (response.isSuccessful) {
+                Result.success(
+                    response.body()?.message
+                        ?: "Jika email terdaftar, tautan reset kata sandi telah dikirim."
+                )
+            } else {
+                Result.failure(Exception(response.errorMessage("Gagal mengirim tautan reset kata sandi")))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun register(request: RegisterRequest): Result<UserDto> {
         return try {
             val response = api.register(request)

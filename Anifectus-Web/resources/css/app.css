@@ -6,4 +6,22 @@
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-ink: #1f1b17;
+    --color-body: #635d5c;
+    --color-muted: #78716c;
+    --color-orange: #f97316;
+    --color-orange-deep: #ea580c;
+    --color-peach: #ffdbca;
+    --color-peach-soft: #fff7ed;
+    --color-cream: #fff8f5;
+    --color-paper-white: #ffffff;
+    --color-sand: #fcf2eb;
+    --color-line: #f1e8df;
+    --color-success: #22c55e;
+
+    --radius-card: 24px;
+    --radius-section: 40px;
+
+    --shadow-lift: rgba(41, 37, 36, 0.07) 0px 8px 34px 0px, rgba(41, 37, 36, 0.09) 0px 1px 2px 0px;
 }

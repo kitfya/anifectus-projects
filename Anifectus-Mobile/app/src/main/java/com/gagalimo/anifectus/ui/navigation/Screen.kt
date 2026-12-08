@@ -4,6 +4,7 @@ sealed class Screen(val route: String) {
     object Splash : Screen("splash")
     object Login : Screen("login")
     object Register : Screen("register")
+    object ForgotPassword : Screen("forgot_password")
 
     object Home : Screen("home")
     object Catalog : Screen("catalog?species={species}") {
@@ -27,9 +28,13 @@ sealed class Screen(val route: String) {
     object Spk : Screen("spk")
     object Favorites : Screen("favorites")
 
-    object Conversations : Screen("conversations")
-    object ChatDetail : Screen("chat_detail/{userId}") {
-        fun createRoute(userId: Int): String = "chat_detail/$userId"
+    object Forum : Screen("forum")
+    object ForumThread : Screen("forum_thread/{threadId}") {
+        fun createRoute(threadId: Int): String = "forum_thread/$threadId"
+    }
+    object CreateForumThread : Screen("forum_new?animalId={animalId}") {
+        fun createRoute(animalId: Int?): String =
+            if (animalId == null) "forum_new" else "forum_new?animalId=$animalId"
     }
 
     object Profile : Screen("profile")
@@ -38,5 +43,10 @@ sealed class Screen(val route: String) {
 
     object MyAnimals : Screen("my_animals")
     object AddAnimal : Screen("add_animal")
+    object EditAnimal : Screen("edit_animal/{animalId}") {
+        fun createRoute(animalId: Int): String = "edit_animal/$animalId"
+    }
     object About : Screen("about")
+    object Help : Screen("help")
+    object EditProfile : Screen("edit_profile")
 }

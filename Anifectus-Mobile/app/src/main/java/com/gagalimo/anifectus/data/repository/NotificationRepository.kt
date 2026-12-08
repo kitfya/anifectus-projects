@@ -2,17 +2,18 @@ package com.gagalimo.anifectus.data.repository
 
 import android.content.Context
 import com.gagalimo.anifectus.data.api.ApiClient
+import com.gagalimo.anifectus.data.model.ApiCollectionResponse
 import com.gagalimo.anifectus.data.model.NotificationDto
 
 class NotificationRepository(private val context: Context) {
 
     private val api get() = ApiClient.getService(context)
 
-    suspend fun getNotifications(): Result<List<NotificationDto>> {
+    suspend fun getNotifications(page: Int = 1): Result<ApiCollectionResponse<NotificationDto>> {
         return try {
-            val response = api.getNotifications()
-            if (response.isSuccessful && response.body()?.data != null) {
-                Result.success(response.body()!!.data!!)
+            val response = api.getNotifications(page)
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(response.body()!!)
             } else {
                 Result.failure(Exception("Gagal memuat notifikasi"))
             }

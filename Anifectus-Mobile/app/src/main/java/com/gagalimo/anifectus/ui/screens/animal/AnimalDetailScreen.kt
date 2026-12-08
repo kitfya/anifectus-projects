@@ -1,6 +1,9 @@
 package com.gagalimo.anifectus.ui.screens.animal
 
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -17,16 +20,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.gagalimo.anifectus.data.local.TokenManager
 import com.gagalimo.anifectus.data.model.AnimalDto
 import com.gagalimo.anifectus.data.repository.AnimalRepository
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.data.repository.FavoriteRepository
 import com.gagalimo.anifectus.ui.components.*
+import com.gagalimo.anifectus.ui.theme.BorderSoft
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.PrimaryLightColor
 import com.gagalimo.anifectus.ui.theme.SecondaryColor
+import com.gagalimo.anifectus.ui.theme.SoftCream
+import com.gagalimo.anifectus.ui.theme.StatusSuccessDark
+import com.gagalimo.anifectus.ui.theme.StatusSuccessLight
+import com.gagalimo.anifectus.ui.theme.TextSecondary
+import com.gagalimo.anifectus.ui.theme.TextTertiary
 import kotlinx.coroutines.launch
 
 @Composable
@@ -36,9 +48,10 @@ fun AnimalDetailScreen(
     authRepository: AuthRepository,
     favoriteRepository: FavoriteRepository,
     onNavigateToAdoptionForm: (Int) -> Unit,
-    onNavigateToChat: (Int) -> Unit,
+    onNavigateToForum: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val currentUser by authRepository.currentUser.collectAsState(initial = null)
     val isAdopter = currentUser?.role == "adopter"
     var animal by remember { mutableStateOf<AnimalDto?>(null) }
@@ -60,7 +73,6 @@ fun AnimalDetailScreen(
                 onFailure = { errorMessage = it.message ?: "Gagal memuat detail hewan" }
             )
 
-            // check favorite
             if (isAdopter) {
                 val favResult = favoriteRepository.getFavorites()
                 favResult.onSuccess { list ->
@@ -76,33 +88,55 @@ fun AnimalDetailScreen(
         loadData()
     }
 
+    fun shareAnimal() {
+        scope.launch {
+            val baseUrl = TokenManager(context).getBaseUrl()
+            val webBase = baseUrl.removeSuffix("api/v1/").trimEnd('/')
+            val shareText = "Lihat ${animal?.name ?: "hewan ini"} di Anifectus: $webBase/hewan/$animalId"
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            context.startActivity(Intent.createChooser(intent, "Bagikan Hewan"))
+        }
+    }
+
+    fun toggleFavorite() {
+        scope.launch {
+            if (isFavorite && favoriteId != null) {
+                favoriteRepository.removeFavorite(favoriteId!!)
+                isFavorite = false
+                favoriteId = null
+            } else {
+                val res = favoriteRepository.addFavorite(animalId)
+                res.onSuccess {
+                    isFavorite = true
+                    favoriteId = it.id
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             AnifectusTopBar(
-                title = animal?.name ?: "Detail Hewan",
+                title = "Detail Anabul",
+                subtitle = animal?.name,
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    if (isAdopter) {
-                        IconButton(onClick = {
-                            scope.launch {
-                                if (isFavorite && favoriteId != null) {
-                                    favoriteRepository.removeFavorite(favoriteId!!)
-                                    isFavorite = false
-                                    favoriteId = null
-                                } else {
-                                    val res = favoriteRepository.addFavorite(animalId)
-                                    res.onSuccess {
-                                        isFavorite = true
-                                        favoriteId = it.id
-                                    }
-                                }
-                            }
-                        }) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircleActionButton(
+                            icon = Icons.Default.Share,
+                            contentDescription = "Bagikan",
+                            onClick = ::shareAnimal
+                        )
+                        if (isAdopter) {
+                            CircleActionButton(
+                                icon = if (isFavorite) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
                                 contentDescription = "Favorit",
-                                tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
+                                onClick = ::toggleFavorite,
+                                tint = if (isFavorite) PrimaryColor else SecondaryColor
                             )
                         }
                     }
@@ -112,46 +146,54 @@ fun AnimalDetailScreen(
         bottomBar = {
             val isOwner = animal?.owner?.id == currentUser?.id
             if (animal != null && (isAdopter || isOwner)) {
+                val isAdopterNotOwner = isAdopter && !isOwner
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 8.dp
+                    color = Color.White.copy(alpha = 0.97f),
+                    shadowElevation = 16.dp
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (isAdopter) {
-                            animal?.owner?.let { owner ->
-                                if (owner.id != currentUser?.id) {
-                                    OutlinedButton(
-                                        onClick = { onNavigateToChat(owner.id) },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Chat")
-                                    }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = BorderSoft, thickness = 1.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (isAdopterNotOwner) {
+                                OutlinedButton(
+                                    onClick = onNavigateToForum,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(50.dp),
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, BorderSoft),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.onSurface
+                                    )
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Diskusi", style = MaterialTheme.typography.labelMedium)
                                 }
                             }
 
                             val canAdopt = animal?.adoptionStatus == "available"
 
                             PrimaryButton(
-                                text = if (!canAdopt) "Tidak Tersedia" else "Ajukan Adopsi",
-                                onClick = { onNavigateToAdoptionForm(animalId) },
-                                enabled = canAdopt,
-                                modifier = Modifier.weight(2f)
-                            )
-                        } else {
-                            PrimaryButton(
-                                text = "Hewan Milik Anda",
-                                onClick = {},
-                                enabled = false,
-                                modifier = Modifier.weight(1f)
+                                text = when {
+                                    isOwner -> "Hewan Milik Anda"
+                                    !canAdopt -> "Tidak Tersedia"
+                                    else -> "Ajukan Adopsi"
+                                },
+                                onClick = { if (!isOwner) onNavigateToAdoptionForm(animalId) },
+                                enabled = !isOwner && canAdopt,
+                                modifier = Modifier.weight(if (isAdopterNotOwner) 2f else 1f)
                             )
                         }
                     }
@@ -174,30 +216,33 @@ fun AnimalDetailScreen(
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    // Photo
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(280.dp)
+                            .padding(start = 20.dp, end = 20.dp, top = 12.dp)
                     ) {
                         AsyncImage(
                             model = pet.primaryPhotoUrl,
                             contentDescription = pet.name,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp)
+                                .clip(RoundedCornerShape(24.dp)),
                             contentScale = ContentScale.Crop
                         )
 
-                        // Status badge on image
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(16.dp)
+                                .padding(12.dp)
                         ) {
                             StatusBadge(status = pet.adoptionStatus)
                         }
                     }
 
-                    Column(modifier = Modifier.padding(20.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Spacer(modifier = Modifier.height(18.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -205,120 +250,150 @@ fun AnimalDetailScreen(
                         ) {
                             Text(
                                 text = pet.name,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = pet.formattedAge,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = PrimaryColor
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(PrimaryLightColor.copy(alpha = 0.6f))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = pet.formattedAge,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryColor
+                                )
+                            }
                         }
 
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Text(
-                            text = "${pet.displaySpecies} • ${pet.breed}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "${pet.displaySpecies} • ${pet.breed} • ${pet.displayGender}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
                         )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 4.dp)
-                        ) {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.LocationOn,
                                 contentDescription = null,
                                 tint = PrimaryColor,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = pet.locationCity,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = pet.locationCity.ifBlank { "Lokasi belum diatur" },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextTertiary
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(22.dp))
 
-                        // Attributes Chips Grid
-                        Text("Informasi Karakteristik", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = "Tentang ${pet.name}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = pet.description.ifBlank { "Belum ada deskripsi untuk anabul ini." },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        Text(
+                            text = "Karakteristik",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            AttributeCard(label = "Jenis Kelamin", value = pet.displayGender, modifier = Modifier.weight(1f))
-                            AttributeCard(label = "Ukuran", value = pet.sizeCategory.replaceFirstChar { it.uppercase() }, modifier = Modifier.weight(1f))
-                            AttributeCard(label = "Aktivitas", value = pet.activityLevel.replaceFirstChar { it.uppercase() }, modifier = Modifier.weight(1f))
+                            AttributeCard(label = "Gender", value = pet.displayGender, modifier = Modifier.weight(1f))
+                            AttributeCard(
+                                label = "Ukuran",
+                                value = pet.sizeCategory.replaceFirstChar { it.uppercase() },
+                                modifier = Modifier.weight(1f)
+                            )
+                            AttributeCard(
+                                label = "Aktivitas",
+                                value = pet.activityLevel.replaceFirstChar { it.uppercase() },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(22.dp))
 
-                        // Health Info Card
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            shape = RoundedCornerShape(12.dp)
+                        Text(
+                            text = "Kesehatan & Perawatan",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(SoftCream)
+                                .padding(14.dp)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text("Riwayat Kesehatan & Perawatan", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    SuggestionChip(
-                                        onClick = {},
-                                        label = { Text("Vaksin: ${if (pet.vaccinationStatus) "Sudah" else "Belum"}") }
-                                    )
-                                    SuggestionChip(
-                                        onClick = {},
-                                        label = { Text("Steril: ${if (pet.sterilizationStatus) "Sudah" else "Belum"}") }
-                                    )
-                                }
-                                if (!pet.healthStatus.isNullOrBlank()) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "Kondisi: ${pet.healthStatus}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HealthPill(label = "Vaksin", done = pet.vaccinationStatus)
+                                HealthPill(label = "Steril", done = pet.sterilizationStatus)
+                            }
+                            if (!pet.healthStatus.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = "Kondisi: ${pet.healthStatus}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
                             }
                         }
 
                         if (!pet.temperament.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text("Sifat / Karakter", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(22.dp))
+                            Text(
+                                text = "Sifat & Karakter",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = pet.temperament!!,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = TextSecondary
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text("Deskripsi", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = pet.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Owner Profile Card
                         pet.owner?.let { owner ->
-                            Text("Pemilik / Pemberi Hewan", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Card(
+                            Spacer(modifier = Modifier.height(22.dp))
+                            Text(
+                                text = "Pemberi Anabul",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, BorderSoft)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(14.dp),
@@ -328,29 +403,41 @@ fun AnimalDetailScreen(
                                         modifier = Modifier
                                             .size(44.dp)
                                             .clip(CircleShape)
-                                            .background(PrimaryColor.copy(alpha = 0.15f)),
+                                            .background(PrimaryLightColor),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Person,
                                             contentDescription = null,
-                                            tint = PrimaryColor
+                                            tint = PrimaryColor,
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(text = owner.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                         Text(
-                                            text = if (owner.role == "pet_owner") "Pet Shelter / Owner" else "Member",
+                                            text = owner.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = if (owner.role == "pet_owner") "Pemilik / Shelter" else "Member Anifectus",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            fontWeight = FontWeight.Normal,
+                                            color = TextSecondary
                                         )
                                     }
+                                    Icon(
+                                        imageVector = Icons.Default.Verified,
+                                        contentDescription = null,
+                                        tint = PrimaryColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(28.dp))
                     }
                 }
             }
@@ -359,19 +446,77 @@ fun AnimalDetailScreen(
 }
 
 @Composable
+private fun CircleActionButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = SecondaryColor
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(19.dp),
+            tint = tint
+        )
+    }
+}
+
+@Composable
 private fun AttributeCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(
+    Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, BorderSoft)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Normal,
+                color = TextTertiary
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
+    }
+}
+
+@Composable
+private fun HealthPill(label: String, done: Boolean) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (done) StatusSuccessLight else Color.White)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (done) Icons.Default.CheckCircle else Icons.Default.Info,
+            contentDescription = null,
+            tint = if (done) StatusSuccessDark else TextTertiary,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(5.dp))
+        Text(
+            text = "$label: ${if (done) "Sudah" else "Belum"}",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (done) StatusSuccessDark else TextSecondary
+        )
     }
 }

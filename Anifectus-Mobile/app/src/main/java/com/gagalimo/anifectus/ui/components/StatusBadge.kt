@@ -12,10 +12,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gagalimo.anifectus.ui.theme.BorderSoft
 import com.gagalimo.anifectus.ui.theme.StatusDanger
+import com.gagalimo.anifectus.ui.theme.StatusDangerLight
 import com.gagalimo.anifectus.ui.theme.StatusInfo
-import com.gagalimo.anifectus.ui.theme.StatusSuccess
-import com.gagalimo.anifectus.ui.theme.StatusWarning
+import com.gagalimo.anifectus.ui.theme.StatusInfoLight
+import com.gagalimo.anifectus.ui.theme.StatusSuccessDark
+import com.gagalimo.anifectus.ui.theme.StatusSuccessLight
+import com.gagalimo.anifectus.ui.theme.StatusWarningDark
+import com.gagalimo.anifectus.ui.theme.StatusWarningLight
+import com.gagalimo.anifectus.ui.theme.TextSecondary
 
 @Composable
 fun StatusBadge(
@@ -31,8 +37,8 @@ fun StatusBadge(
                 "confirmed" -> "Terkonfirmasi"
                 else -> status
             },
-            StatusSuccess.copy(alpha = 0.15f),
-            StatusSuccess
+            StatusSuccessLight,
+            StatusSuccessDark
         )
         "pending", "in_progress" -> Triple(
             when (status.lowercase()) {
@@ -40,8 +46,8 @@ fun StatusBadge(
                 "in_progress" -> "Diproses"
                 else -> status
             },
-            StatusWarning.copy(alpha = 0.15f),
-            StatusWarning
+            StatusWarningLight,
+            StatusWarningDark
         )
         "rejected", "cancelled" -> Triple(
             when (status.lowercase()) {
@@ -49,22 +55,22 @@ fun StatusBadge(
                 "cancelled" -> "Dibatalkan"
                 else -> status
             },
-            StatusDanger.copy(alpha = 0.15f),
+            StatusDangerLight,
             StatusDanger
         )
-        "available" -> Triple("Siap Adopsi", StatusSuccess.copy(alpha = 0.15f), StatusSuccess)
-        "reserved" -> Triple("Dipesan", StatusInfo.copy(alpha = 0.15f), StatusInfo)
-        "adopted" -> Triple("Diadopsi", Color.Gray.copy(alpha = 0.15f), Color.DarkGray)
-        "pet_owner" -> Triple("Pemilik Hewan", StatusInfo.copy(alpha = 0.15f), StatusInfo)
-        "adopter" -> Triple("Adopter", StatusInfo.copy(alpha = 0.15f), StatusInfo)
-        else -> Triple(status, StatusInfo.copy(alpha = 0.15f), StatusInfo)
+        "available" -> Triple("Siap Adopsi", StatusSuccessLight, StatusSuccessDark)
+        "reserved" -> Triple("Dipesan", StatusWarningLight, StatusWarningDark)
+        "adopted" -> Triple("Diadopsi", BorderSoft, TextSecondary)
+        "pet_owner" -> Triple("Pemilik Hewan", StatusInfoLight, StatusInfo)
+        "adopter" -> Triple("Adopter", StatusInfoLight, StatusInfo)
+        else -> Triple(status, StatusInfoLight, StatusInfo)
     }
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(50))
             .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
         Text(
             text = label,

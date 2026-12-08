@@ -1,10 +1,15 @@
 package com.gagalimo.anifectus.ui.screens.catalog
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,8 +20,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gagalimo.anifectus.data.model.AnimalDto
 import com.gagalimo.anifectus.data.model.AnimalFilter
@@ -24,11 +32,14 @@ import com.gagalimo.anifectus.data.repository.AnimalRepository
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.data.repository.FavoriteRepository
 import com.gagalimo.anifectus.ui.components.*
+import com.gagalimo.anifectus.ui.theme.BorderSoft
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.TextSecondary
+import com.gagalimo.anifectus.ui.theme.TextTertiary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CatalogScreen(
     animalRepository: AnimalRepository,
@@ -47,6 +58,10 @@ fun CatalogScreen(
     var selectedSize by remember { mutableStateOf<String?>(null) }
     var selectedActivity by remember { mutableStateOf<String?>(null) }
     var selectedSort by remember { mutableStateOf("newest") }
+    var breedQuery by remember { mutableStateOf("") }
+    var locationQuery by remember { mutableStateOf("") }
+    var ageMinQuery by remember { mutableStateOf("") }
+    var ageMaxQuery by remember { mutableStateOf("") }
 
     var showFilterSheet by remember { mutableStateOf(false) }
 
@@ -65,9 +80,13 @@ fun CatalogScreen(
                 filter = AnimalFilter(
                     query = searchQuery,
                     species = selectedSpecies,
+                    breed = breedQuery.ifBlank { null },
                     gender = selectedGender,
                     sizeCategory = selectedSize,
                     activityLevel = selectedActivity,
+                    locationCity = locationQuery.ifBlank { null },
+                    ageMin = ageMinQuery.toIntOrNull(),
+                    ageMax = ageMaxQuery.toIntOrNull(),
                     sort = selectedSort
                 ),
                 page = 1
@@ -87,23 +106,37 @@ fun CatalogScreen(
         }
     }
 
-    LaunchedEffect(searchQuery, selectedSpecies, selectedGender, selectedSize, selectedActivity, selectedSort, isAdopter) {
+    LaunchedEffect(searchQuery, selectedSpecies, selectedGender, selectedSize, selectedActivity, selectedSort, breedQuery, locationQuery, ageMinQuery, ageMaxQuery, isAdopter) {
         delay(350)
         fetchAnimals()
     }
+
+    val hasActiveFilters = selectedSpecies != null || selectedGender != null ||
+            selectedSize != null || selectedActivity != null || breedQuery.isNotBlank() ||
+            locationQuery.isNotBlank() || ageMinQuery.isNotBlank() || ageMaxQuery.isNotBlank()
 
     Scaffold(
         topBar = {
             AnifectusTopBar(
                 title = "Katalog Adopsi",
+                subtitle = "Temukan sahabat berbulu di sekitarmu",
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = { showFilterSheet = true }) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .border(1.dp, BorderSoft, CircleShape)
+                            .clickable { showFilterSheet = true },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.FilterList,
+                            imageVector = Icons.Default.Tune,
                             contentDescription = "Filter",
-                            tint = if (selectedSpecies != null || selectedGender != null || selectedSize != null || selectedActivity != null) PrimaryColor else MaterialTheme.colorScheme.onSurface
+                            tint = if (hasActiveFilters) PrimaryColor else TextSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -115,53 +148,62 @@ fun CatalogScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Search Input
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Cari nama, ras, atau deskripsi...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                    .height(52.dp),
+                placeholder = {
+                    Text(
+                        "Cari nama, ras, atau deskripsi...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextTertiary
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = PrimaryColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Hapus")
+                            Icon(Icons.Default.Close, contentDescription = "Hapus", modifier = Modifier.size(18.dp))
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                textStyle = MaterialTheme.typography.bodyMedium,
+                shape = RoundedCornerShape(50),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = PrimaryColor,
+                    unfocusedBorderColor = BorderSoft,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { fetchAnimals() })
             )
 
-            // Active Filter Chips indicator
-            val speciesLabels = mapOf("dog" to "Anjing", "cat" to "Kucing", "rabbit" to "Kelinci", "bird" to "Burung")
-            val genderLabels = mapOf("male" to "Jantan", "female" to "Betina")
-            val sizeLabels = mapOf("small" to "Kecil", "medium" to "Sedang", "large" to "Besar")
-            val activityLabels = mapOf("low" to "Rendah", "medium" to "Sedang", "high" to "Tinggi")
-
-            val activeFilters = listOfNotNull(
-                selectedSpecies?.let { "Spesies: ${speciesLabels[it] ?: it}" },
-                selectedGender?.let { "Gender: ${genderLabels[it] ?: it}" },
-                selectedSize?.let { "Ukuran: ${sizeLabels[it] ?: it}" },
-                selectedActivity?.let { "Aktivitas: ${activityLabels[it] ?: it}" }
-            )
-
-            if (activeFilters.isNotEmpty()) {
+            if (hasActiveFilters) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Filter Aktif:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Filter aktif",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = PrimaryColor
                     )
                     TextButton(
                         onClick = {
@@ -169,15 +211,22 @@ fun CatalogScreen(
                             selectedGender = null
                             selectedSize = null
                             selectedActivity = null
+                            breedQuery = ""
+                            locationQuery = ""
+                            ageMinQuery = ""
+                            ageMaxQuery = ""
                         },
                         contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text("Reset Semua", style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            "Reset",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextSecondary
+                        )
                     }
                 }
             }
 
-            // Results List
             when {
                 isLoading -> {
                     LoadingView(modifier = Modifier.weight(1f))
@@ -197,19 +246,28 @@ fun CatalogScreen(
                     )
                 }
                 else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = "${animals.size} anabul ditemukan",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TextSecondary
+                            )
+                        }
+
                         items(animals, key = { it.id }) { animal ->
                             val isFav = favoritesMap.containsKey(animal.id)
                             AnimalCard(
                                 animal = animal,
                                 isFavorite = isFav,
                                 onClick = { onNavigateToAnimalDetail(animal.id) },
+                                modifier = Modifier.fillMaxWidth(),
                                 onToggleFavorite = if (isAdopter) {
                                     {
                                         scope.launch {
@@ -236,10 +294,11 @@ fun CatalogScreen(
         }
     }
 
-    // Filter Bottom Sheet
     if (showFilterSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false }
+            onDismissRequest = { showFilterSheet = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -255,7 +314,7 @@ fun CatalogScreen(
                 ) {
                     Text(
                         text = "Filter Pencarian",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     TextButton(onClick = {
@@ -264,66 +323,92 @@ fun CatalogScreen(
                         selectedSize = null
                         selectedActivity = null
                         selectedSort = "newest"
+                        breedQuery = ""
+                        locationQuery = ""
+                        ageMinQuery = ""
+                        ageMaxQuery = ""
                     }) {
-                        Text("Reset")
+                        Text("Reset", color = PrimaryColor)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Species
-                Text("Spesies", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua" to null, "Anjing" to "dog", "Kucing" to "cat", "Kelinci" to "rabbit", "Burung" to "bird").forEach { (label, value) ->
-                        FilterChip(
-                            selected = selectedSpecies == value,
-                            onClick = { selectedSpecies = value },
-                            label = { Text(label) }
-                        )
-                    }
+                FilterSection(
+                    title = "Spesies",
+                    options = listOf("Semua" to null, "Anjing" to "dog", "Kucing" to "cat", "Kelinci" to "rabbit", "Burung" to "bird"),
+                    selected = selectedSpecies,
+                    onSelect = { selectedSpecies = it }
+                )
+
+                FilterSection(
+                    title = "Jenis Kelamin",
+                    options = listOf("Semua" to null, "Jantan" to "male", "Betina" to "female"),
+                    selected = selectedGender,
+                    onSelect = { selectedGender = it }
+                )
+
+                FilterSection(
+                    title = "Ukuran Hewan",
+                    options = listOf("Semua" to null, "Kecil" to "small", "Sedang" to "medium", "Besar" to "large"),
+                    selected = selectedSize,
+                    onSelect = { selectedSize = it }
+                )
+
+                FilterSection(
+                    title = "Tingkat Aktivitas",
+                    options = listOf("Semua" to null, "Rendah" to "low", "Sedang" to "medium", "Tinggi" to "high"),
+                    selected = selectedActivity,
+                    onSelect = { selectedActivity = it }
+                )
+
+                FilterSection(
+                    title = "Urutkan",
+                    options = listOf("Terbaru" to "newest", "Termurah" to "cheapest"),
+                    selected = selectedSort,
+                    onSelect = { selectedSort = it ?: "newest" }
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                CustomTextField(
+                    value = breedQuery,
+                    onValueChange = { breedQuery = it },
+                    label = "Ras (opsional)",
+                    placeholder = "Contoh: Golden, Persia",
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CustomTextField(
+                        value = ageMinQuery,
+                        onValueChange = { ageMinQuery = it.filter(Char::isDigit) },
+                        label = "Usia min (bulan)",
+                        placeholder = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CustomTextField(
+                        value = ageMaxQuery,
+                        onValueChange = { ageMaxQuery = it.filter(Char::isDigit) },
+                        label = "Usia maks (bulan)",
+                        placeholder = "120",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Gender
-                Text("Jenis Kelamin", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua" to null, "Jantan" to "male", "Betina" to "female").forEach { (label, value) ->
-                        FilterChip(
-                            selected = selectedGender == value,
-                            onClick = { selectedGender = value },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Size
-                Text("Ukuran Hewan", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua" to null, "Kecil" to "small", "Sedang" to "medium", "Besar" to "large").forEach { (label, value) ->
-                        FilterChip(
-                            selected = selectedSize == value,
-                            onClick = { selectedSize = value },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Activity Level
-                Text("Tingkat Aktivitas", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua" to null, "Rendah" to "low", "Sedang" to "medium", "Tinggi" to "high").forEach { (label, value) ->
-                        FilterChip(
-                            selected = selectedActivity == value,
-                            onClick = { selectedActivity = value },
-                            label = { Text(label) }
-                        )
-                    }
-                }
+                CustomTextField(
+                    value = locationQuery,
+                    onValueChange = { locationQuery = it },
+                    label = "Lokasi (opsional)",
+                    placeholder = "Contoh: Bandar Lampung",
+                    singleLine = true
+                )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -334,4 +419,33 @@ fun CatalogScreen(
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilterSection(
+    title: String,
+    options: List<Pair<String, String?>>,
+    selected: String?,
+    onSelect: (String?) -> Unit
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (label, value) ->
+            AnifectusChip(
+                text = label,
+                selected = selected == value,
+                onClick = { onSelect(value) }
+            )
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
 }

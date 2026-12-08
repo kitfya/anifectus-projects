@@ -17,7 +17,17 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-users';
+
+    protected static ?string $navigationGroup = 'Pengguna';
+
+    protected static ?string $navigationLabel = 'Pengguna';
+
+    protected static ?string $modelLabel = 'Pengguna';
+
+    protected static ?string $pluralModelLabel = 'Pengguna';
+
+    protected static ?int $navigationSort = 1;
 
     public static function form(Form $form): Form
     {
@@ -107,6 +117,37 @@ class UserResource extends Resource
                 //
             ])
             ->actions([
+                Tables\Actions\Action::make('verify')
+                    ->label('Verifikasi')
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn (User $record): bool => $record->verification_status !== VerificationStatus::Verified)
+                    ->requiresConfirmation()
+                    ->action(function (User $record): void {
+                        $record->update([
+                            'verification_status' => VerificationStatus::Verified,
+                            'verification_notes' => null,
+                            'verified_at' => now(),
+                            'verified_by' => auth()->id(),
+                        ]);
+                    }),
+                Tables\Actions\Action::make('rejectVerification')
+                    ->label('Tolak Verifikasi')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn (User $record): bool => $record->verification_status !== VerificationStatus::Rejected)
+                    ->form([
+                        Forms\Components\Textarea::make('verification_notes')
+                            ->label('Alasan Penolakan')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (User $record, array $data): void {
+                        $record->update([
+                            'verification_status' => VerificationStatus::Rejected,
+                            'verification_notes' => $data['verification_notes'],
+                        ]);
+                    }),
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([

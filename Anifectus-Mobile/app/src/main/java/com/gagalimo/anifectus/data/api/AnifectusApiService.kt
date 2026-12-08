@@ -8,12 +8,19 @@ import retrofit2.http.*
 
 interface AnifectusApiService {
 
+    // --- About ---
+    @GET("about")
+    suspend fun getAbout(): Response<ApiResponse<AboutDto>>
+
     // --- Authentication ---
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<ApiResponse<AuthData>>
 
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): Response<ApiResponse<AuthData>>
+
+    @POST("auth/forgot-password")
+    suspend fun forgotPassword(@Body body: Map<String, String>): Response<ApiResponse<Map<String, String>>>
 
     @GET("auth/me")
     suspend fun me(): Response<ApiResponse<UserDto>>
@@ -78,6 +85,12 @@ interface AnifectusApiService {
         @Part photos: List<MultipartBody.Part>
     ): Response<ApiResponse<AnimalDto>>
 
+    @PATCH("animals/{id}")
+    suspend fun updateAnimal(
+        @Path("id") id: Int,
+        @Body body: Map<String, Any?>
+    ): Response<ApiResponse<AnimalDto>>
+
     @DELETE("animals/{id}")
     suspend fun deleteAnimal(@Path("id") id: Int): Response<Unit>
 
@@ -138,19 +151,25 @@ interface AnifectusApiService {
         @Body request: ConfirmVaccinationProofRequest
     ): Response<ApiResponse<VaccinationProofDto>>
 
-    // --- Chat ---
-    @GET("chat/conversations")
-    suspend fun getConversations(): Response<ApiResponse<List<ConversationDto>>>
-
-    @GET("chat/messages")
-    suspend fun getMessages(
-        @Query("user_id") userId: Int,
-        @Query("per_page") perPage: Int = 50,
+    // --- Forum ---
+    @GET("forum/threads")
+    suspend fun getForumThreads(
+        @Query("q") query: String? = null,
+        @Query("category") category: String? = null,
         @Query("page") page: Int = 1
-    ): Response<ApiCollectionResponse<ChatMessageDto>>
+    ): Response<ApiCollectionResponse<ForumThreadDto>>
 
-    @POST("chat/messages")
-    suspend fun sendMessage(@Body request: SendMessageRequest): Response<ApiResponse<ChatMessageDto>>
+    @GET("forum/threads/{id}")
+    suspend fun getForumThread(@Path("id") id: Int): Response<ApiResponse<ForumThreadDto>>
+
+    @POST("forum/threads")
+    suspend fun createForumThread(@Body request: CreateForumThreadRequest): Response<ApiResponse<ForumThreadDto>>
+
+    @POST("forum/threads/{id}/comments")
+    suspend fun createForumComment(
+        @Path("id") id: Int,
+        @Body request: CreateForumCommentRequest
+    ): Response<ApiResponse<ForumCommentDto>>
 
     // --- SPK Recommendations ---
     @POST("spk/recommendations")
@@ -158,7 +177,7 @@ interface AnifectusApiService {
 
     // --- Notifications ---
     @GET("notifications")
-    suspend fun getNotifications(): Response<ApiResponse<List<NotificationDto>>>
+    suspend fun getNotifications(@Query("page") page: Int = 1): Response<ApiCollectionResponse<NotificationDto>>
 
     @PATCH("notifications/{id}/read")
     suspend fun markNotificationAsRead(@Path("id") id: Int): Response<ApiResponse<NotificationDto>>

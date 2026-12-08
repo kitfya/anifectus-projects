@@ -18,7 +18,17 @@ class AdoptionApplicationResource extends Resource
 {
     protected static ?string $model = AdoptionApplication::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-check';
+
+    protected static ?string $navigationGroup = 'Hewan & Adopsi';
+
+    protected static ?string $navigationLabel = 'Permohonan Adopsi';
+
+    protected static ?string $modelLabel = 'Permohonan Adopsi';
+
+    protected static ?string $pluralModelLabel = 'Permohonan Adopsi';
+
+    protected static ?int $navigationSort = 2;
 
     public static function form(Form $form): Form
     {
@@ -154,6 +164,37 @@ class AdoptionApplicationResource extends Resource
                 //
             ])
             ->actions([
+                Tables\Actions\Action::make('verifyApplication')
+                    ->label('Loloskan Berkas')
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn (AdoptionApplication $record): bool => $record->admin_verification_status !== AdminVerificationStatus::Verified)
+                    ->requiresConfirmation()
+                    ->action(function (AdoptionApplication $record): void {
+                        $record->update([
+                            'admin_verification_status' => AdminVerificationStatus::Verified,
+                            'admin_notes' => null,
+                            'verified_by_admin_id' => auth()->id(),
+                        ]);
+                    }),
+                Tables\Actions\Action::make('rejectApplication')
+                    ->label('Tolak Berkas')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn (AdoptionApplication $record): bool => $record->admin_verification_status !== AdminVerificationStatus::Rejected)
+                    ->form([
+                        Forms\Components\Textarea::make('admin_notes')
+                            ->label('Alasan Penolakan')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (AdoptionApplication $record, array $data): void {
+                        $record->update([
+                            'admin_verification_status' => AdminVerificationStatus::Rejected,
+                            'admin_notes' => $data['admin_notes'],
+                            'verified_by_admin_id' => auth()->id(),
+                        ]);
+                    }),
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([

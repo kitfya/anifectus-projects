@@ -14,15 +14,20 @@ import com.gagalimo.anifectus.ui.screens.adoption.AdoptionListScreen
 import com.gagalimo.anifectus.ui.screens.animal.AddEditAnimalScreen
 import com.gagalimo.anifectus.ui.screens.animal.AnimalDetailScreen
 import com.gagalimo.anifectus.ui.screens.animal.MyAnimalsScreen
+import com.gagalimo.anifectus.ui.screens.auth.ForgotPasswordScreen
 import com.gagalimo.anifectus.ui.screens.auth.LoginScreen
 import com.gagalimo.anifectus.ui.screens.auth.RegisterScreen
 import com.gagalimo.anifectus.ui.screens.auth.SplashScreen
 import com.gagalimo.anifectus.ui.screens.catalog.CatalogScreen
-import com.gagalimo.anifectus.ui.screens.chat.ChatDetailScreen
-import com.gagalimo.anifectus.ui.screens.chat.ConversationsScreen
 import com.gagalimo.anifectus.ui.screens.favorites.FavoritesScreen
+import com.gagalimo.anifectus.ui.screens.forum.CreateForumThreadScreen
+import com.gagalimo.anifectus.ui.screens.forum.ForumScreen
+import com.gagalimo.anifectus.ui.screens.forum.ForumThreadDetailScreen
 import com.gagalimo.anifectus.ui.screens.home.HomeScreen
 import com.gagalimo.anifectus.ui.screens.notifications.NotificationsScreen
+import com.gagalimo.anifectus.ui.screens.profile.AboutScreen
+import com.gagalimo.anifectus.ui.screens.profile.EditProfileScreen
+import com.gagalimo.anifectus.ui.screens.profile.HelpScreen
 import com.gagalimo.anifectus.ui.screens.profile.ProfileScreen
 import com.gagalimo.anifectus.ui.screens.profile.UploadVerificationScreen
 import com.gagalimo.anifectus.ui.screens.spk.SpkRecommendationScreen
@@ -34,9 +39,10 @@ fun AnifectusNavGraph(
     animalRepository: AnimalRepository,
     adoptionRepository: AdoptionRepository,
     favoriteRepository: FavoriteRepository,
-    chatRepository: ChatRepository,
+    forumRepository: ForumRepository,
     spkRepository: SpkRepository,
     notificationRepository: NotificationRepository,
+    aboutRepository: AboutRepository,
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -71,6 +77,18 @@ fun AnifectusNavGraph(
                 },
                 onNavigateToRegister = {
                     navController.navigate(Screen.Register.route)
+                },
+                onNavigateToForgotPassword = {
+                    navController.navigate(Screen.ForgotPassword.route)
+                }
+            )
+        }
+
+        composable(Screen.ForgotPassword.route) {
+            ForgotPasswordScreen(
+                authRepository = authRepository,
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }
@@ -110,8 +128,8 @@ fun AnifectusNavGraph(
                 onNavigateToFavorites = {
                     navController.navigate(Screen.Favorites.route)
                 },
-                onNavigateToConversations = {
-                    navController.navigate(Screen.Conversations.route)
+                onNavigateToForum = {
+                    navController.navigate(Screen.Forum.route)
                 }
             )
         }
@@ -152,8 +170,8 @@ fun AnifectusNavGraph(
                 onNavigateToAdoptionForm = { id ->
                     navController.navigate(Screen.AdoptionForm.createRoute(id))
                 },
-                onNavigateToChat = { ownerId ->
-                    navController.navigate(Screen.ChatDetail.createRoute(ownerId))
+                onNavigateToForum = {
+                    navController.navigate(Screen.CreateForumThread.createRoute(animalId))
                 },
                 onNavigateBack = {
                     navController.popBackStack()
@@ -164,8 +182,15 @@ fun AnifectusNavGraph(
         composable(Screen.MyAnimals.route) {
             MyAnimalsScreen(
                 animalRepository = animalRepository,
+                authRepository = authRepository,
                 onNavigateToAddAnimal = {
                     navController.navigate(Screen.AddAnimal.route)
+                },
+                onNavigateToEditAnimal = { animalId ->
+                    navController.navigate(Screen.EditAnimal.createRoute(animalId))
+                },
+                onNavigateToVerification = {
+                    navController.navigate(Screen.UploadVerification.route)
                 },
                 onNavigateToAnimalDetail = { animalId ->
                     navController.navigate(Screen.AnimalDetail.createRoute(animalId))
@@ -179,6 +204,30 @@ fun AnifectusNavGraph(
         composable(Screen.AddAnimal.route) {
             AddEditAnimalScreen(
                 animalRepository = animalRepository,
+                authRepository = authRepository,
+                onNavigateToVerification = {
+                    navController.navigate(Screen.UploadVerification.route)
+                },
+                onSuccess = {
+                    navController.popBackStack()
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            route = Screen.EditAnimal.route,
+            arguments = listOf(navArgument("animalId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            AddEditAnimalScreen(
+                animalRepository = animalRepository,
+                authRepository = authRepository,
+                animalId = backStackEntry.arguments?.getInt("animalId") ?: 0,
+                onNavigateToVerification = {
+                    navController.navigate(Screen.UploadVerification.route)
+                },
                 onSuccess = {
                     navController.popBackStack()
                 },
@@ -229,8 +278,8 @@ fun AnifectusNavGraph(
                 applicationId = applicationId,
                 adoptionRepository = adoptionRepository,
                 authRepository = authRepository,
-                onNavigateToChat = { otherUserId ->
-                    navController.navigate(Screen.ChatDetail.createRoute(otherUserId))
+                onNavigateToForum = { animalId ->
+                    navController.navigate(Screen.CreateForumThread.createRoute(animalId))
                 },
                 onNavigateBack = {
                     navController.popBackStack()
@@ -242,10 +291,10 @@ fun AnifectusNavGraph(
         composable(Screen.Spk.route) {
             SpkRecommendationScreen(
                 spkRepository = spkRepository,
-                favoriteRepository = favoriteRepository,
                 onNavigateToAnimalDetail = { animalId ->
                     navController.navigate(Screen.AnimalDetail.createRoute(animalId))
-                }
+                },
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
@@ -262,25 +311,48 @@ fun AnifectusNavGraph(
             )
         }
 
-        // --- Chat ---
-        composable(Screen.Conversations.route) {
-            ConversationsScreen(
-                chatRepository = chatRepository,
-                onNavigateToChatDetail = { otherUserId ->
-                    navController.navigate(Screen.ChatDetail.createRoute(otherUserId))
+        // --- Forum ---
+        composable(Screen.Forum.route) {
+            ForumScreen(
+                forumRepository = forumRepository,
+                onNavigateToThread = { threadId ->
+                    navController.navigate(Screen.ForumThread.createRoute(threadId))
+                },
+                onCreateThread = {
+                    navController.navigate(Screen.CreateForumThread.createRoute(null))
                 }
             )
         }
 
         composable(
-            route = Screen.ChatDetail.route,
-            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+            route = Screen.ForumThread.route,
+            arguments = listOf(navArgument("threadId") { type = NavType.IntType })
         ) { backStackEntry ->
-            val userId = backStackEntry.arguments?.getInt("userId") ?: 0
-            ChatDetailScreen(
-                otherUserId = userId,
-                chatRepository = chatRepository,
-                authRepository = authRepository,
+            ForumThreadDetailScreen(
+                threadId = backStackEntry.arguments?.getInt("threadId") ?: 0,
+                forumRepository = forumRepository,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            route = Screen.CreateForumThread.route,
+            arguments = listOf(navArgument("animalId") {
+                type = NavType.IntType
+                nullable = true
+                defaultValue = null
+            })
+        ) { backStackEntry ->
+            CreateForumThreadScreen(
+                forumRepository = forumRepository,
+                animalId = backStackEntry.arguments?.getInt("animalId"),
+                onCreated = { threadId ->
+                    navController.navigate(Screen.ForumThread.createRoute(threadId)) {
+                        popUpTo(Screen.CreateForumThread.route) { inclusive = true }
+                    }
+                },
                 onNavigateBack = {
                     navController.popBackStack()
                 }
@@ -294,8 +366,14 @@ fun AnifectusNavGraph(
                 onNavigateToUploadVerification = {
                     navController.navigate(Screen.UploadVerification.route)
                 },
+                onNavigateToEditProfile = {
+                    navController.navigate(Screen.EditProfile.route)
+                },
                 onNavigateToMyAnimals = {
                     navController.navigate(Screen.MyAnimals.route)
+                },
+                onNavigateToSpk = {
+                    navController.navigate(Screen.Spk.route)
                 },
                 onNavigateToNotifications = {
                     navController.navigate(Screen.Notifications.route)
@@ -303,10 +381,42 @@ fun AnifectusNavGraph(
                 onNavigateToFavorites = {
                     navController.navigate(Screen.Favorites.route)
                 },
+                onNavigateToAbout = {
+                    navController.navigate(Screen.About.route)
+                },
+                onNavigateToHelp = {
+                    navController.navigate(Screen.Help.route)
+                },
                 onLogout = {
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
                     }
+                }
+            )
+        }
+
+        composable(Screen.EditProfile.route) {
+            EditProfileScreen(
+                authRepository = authRepository,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.About.route) {
+            AboutScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.Help.route) {
+            HelpScreen(
+                aboutRepository = aboutRepository,
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }
@@ -328,6 +438,21 @@ fun AnifectusNavGraph(
                 notificationRepository = notificationRepository,
                 onNavigateBack = {
                     navController.popBackStack()
+                },
+                onOpenAdoption = { applicationId ->
+                    navController.navigate(Screen.AdoptionDetail.createRoute(applicationId))
+                },
+                onOpenAnimal = { animalId ->
+                    navController.navigate(Screen.AnimalDetail.createRoute(animalId))
+                },
+                onOpenForum = {
+                    navController.navigate(Screen.Forum.route)
+                },
+                onOpenForumThread = { threadId ->
+                    navController.navigate(Screen.ForumThread.createRoute(threadId))
+                },
+                onOpenProfile = {
+                    navController.navigate(Screen.Profile.route)
                 }
             )
         }

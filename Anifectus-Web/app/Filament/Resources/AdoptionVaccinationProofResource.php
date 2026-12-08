@@ -15,7 +15,17 @@ class AdoptionVaccinationProofResource extends Resource
 {
     protected static ?string $model = AdoptionVaccinationProof::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-shield-check';
+
+    protected static ?string $navigationGroup = 'Hewan & Adopsi';
+
+    protected static ?string $navigationLabel = 'Bukti Vaksinasi';
+
+    protected static ?string $modelLabel = 'Bukti Vaksinasi';
+
+    protected static ?string $pluralModelLabel = 'Bukti Vaksinasi';
+
+    protected static ?int $navigationSort = 3;
 
     public static function form(Form $form): Form
     {

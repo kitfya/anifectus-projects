@@ -41,9 +41,10 @@ fun AnifectusApp() {
     val animalRepository = remember { AnimalRepository(context) }
     val adoptionRepository = remember { AdoptionRepository(context) }
     val favoriteRepository = remember { FavoriteRepository(context) }
-    val chatRepository = remember { ChatRepository(context) }
+    val forumRepository = remember { ForumRepository(context) }
     val spkRepository = remember { SpkRepository(context) }
     val notificationRepository = remember { NotificationRepository(context) }
+    val aboutRepository = remember { AboutRepository(context) }
 
     val currentUser by authRepository.currentUser.collectAsState(initial = null)
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -55,7 +56,7 @@ fun AnifectusApp() {
         Screen.Spk.route,
         Screen.Adoptions.route,
         Screen.MyAnimals.route,
-        Screen.Conversations.route,
+        Screen.Forum.route,
         Screen.Profile.route
     )
 
@@ -87,9 +88,10 @@ fun AnifectusApp() {
             animalRepository = animalRepository,
             adoptionRepository = adoptionRepository,
             favoriteRepository = favoriteRepository,
-            chatRepository = chatRepository,
+            forumRepository = forumRepository,
             spkRepository = spkRepository,
             notificationRepository = notificationRepository,
+            aboutRepository = aboutRepository,
             modifier = Modifier.padding(innerPadding)
         )
     }

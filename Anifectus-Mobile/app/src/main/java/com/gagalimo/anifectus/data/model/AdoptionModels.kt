@@ -30,9 +30,10 @@ data class AdoptionApplicationDto(
             ownerDecisionStatus == "rejected" -> "Ditolak Pemilik"
             adminVerificationStatus == "rejected" -> "Ditolak Admin"
             handoverStatus == "completed" -> "Selesai (Telah Diadopsi)"
+            vaccinationProofs.lastOrNull()?.adopterConfirmationStatus == "rejected" -> "Bukti Vaksin Ditolak"
             vaccinationProofConfirmedAt != null -> "Siap Serah Terima"
             vaccinationProofSubmittedAt != null -> "Bukti Vaksin Diunggah"
-            ownerDecisionStatus == "approved" -> "Disetujui Pemilik"
+            ownerDecisionStatus == "approved" -> "Menunggu Vaksin"
             adminVerificationStatus == "verified" -> "Diverifikasi Admin"
             else -> "Menunggu Verifikasi"
         }

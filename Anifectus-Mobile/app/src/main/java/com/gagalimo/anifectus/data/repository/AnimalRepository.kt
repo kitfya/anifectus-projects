@@ -118,6 +118,52 @@ class AnimalRepository(private val context: Context) {
         }
     }
 
+    suspend fun updateAnimal(
+        id: Int,
+        name: String,
+        species: String,
+        breed: String,
+        ageMonths: Int,
+        gender: String,
+        sizeCategory: String,
+        activityLevel: String,
+        healthStatus: String,
+        vaccinationStatus: Boolean,
+        sterilizationStatus: Boolean,
+        temperament: String?,
+        description: String,
+        locationCity: String
+    ): Result<AnimalDto> {
+        return try {
+            val response = api.updateAnimal(
+                id,
+                mapOf(
+                    "name" to name,
+                    "species" to species,
+                    "breed" to breed,
+                    "age_months" to ageMonths,
+                    "gender" to gender,
+                    "size_category" to sizeCategory,
+                    "activity_level" to activityLevel,
+                    "health_status" to healthStatus,
+                    "vaccination_status" to vaccinationStatus,
+                    "sterilization_status" to sterilizationStatus,
+                    "temperament" to (temperament ?: ""),
+                    "description" to description,
+                    "location_city" to locationCity
+                )
+            )
+
+            if (response.isSuccessful && response.body()?.data != null) {
+                Result.success(response.body()!!.data!!)
+            } else {
+                Result.failure(Exception(response.errorMessage("Gagal memperbarui data hewan")))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun deleteAnimal(id: Int): Result<Unit> {
         return try {
             val response = api.deleteAnimal(id)

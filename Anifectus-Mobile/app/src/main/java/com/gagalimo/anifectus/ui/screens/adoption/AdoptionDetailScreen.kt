@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,9 +30,11 @@ import com.gagalimo.anifectus.data.repository.AdoptionRepository
 import com.gagalimo.anifectus.data.repository.AuthRepository
 import com.gagalimo.anifectus.ui.components.*
 import com.gagalimo.anifectus.ui.theme.PrimaryColor
+import com.gagalimo.anifectus.ui.theme.SoftCream
 import com.gagalimo.anifectus.ui.theme.StatusDanger
 import com.gagalimo.anifectus.ui.theme.StatusSuccess
 import com.gagalimo.anifectus.ui.theme.StatusWarning
+import com.gagalimo.anifectus.ui.theme.StatusWarningLight
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -44,7 +47,7 @@ fun AdoptionDetailScreen(
     applicationId: Int,
     adoptionRepository: AdoptionRepository,
     authRepository: AuthRepository,
-    onNavigateToChat: (Int) -> Unit,
+    onNavigateToForum: (Int?) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val currentUser by authRepository.currentUser.collectAsState(initial = null)
@@ -79,10 +82,22 @@ fun AdoptionDetailScreen(
             }.getOrNull()
         }
     }
+    var vaccineCameraFile by remember { mutableStateOf<File?>(null) }
+    val vaccineCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val file = vaccineCameraFile
+        if (success && file != null) {
+            vaccinePhotoFile = file
+            vaccinePhotoUri = Uri.fromFile(file)
+        }
+    }
     var isUploadingVaccine by remember { mutableStateOf(false) }
 
     var isConfirmingVaccine by remember { mutableStateOf(false) }
     var isCompletingHandover by remember { mutableStateOf(false) }
+    var isChangingHandover by remember { mutableStateOf(false) }
+    var showRejectProofDialog by remember { mutableStateOf(false) }
+    var rejectProofFeedback by remember { mutableStateOf("") }
+    var isRejectingProof by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
@@ -108,7 +123,8 @@ fun AdoptionDetailScreen(
     Scaffold(
         topBar = {
             AnifectusTopBar(
-                title = "Detail Alur Adopsi",
+                title = "Detail Pengajuan",
+                subtitle = "Pantau alur adopsi",
                 canNavigateBack = true,
                 onNavigateBack = onNavigateBack
             )
@@ -207,16 +223,13 @@ fun AdoptionDetailScreen(
                                     )
                                 }
 
-                                val otherUserId = if (isPetOwner) app.adopterId else app.animal?.owner?.id
-                                if (otherUserId != null && otherUserId != currentUser?.id) {
-                                    FilledTonalButton(
-                                        onClick = { onNavigateToChat(otherUserId) },
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Chat")
-                                    }
+                                FilledTonalButton(
+                                    onClick = { onNavigateToForum(app.animalId) },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Diskusi Forum")
                                 }
                             }
                         }
@@ -230,7 +243,7 @@ fun AdoptionDetailScreen(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                        colors = CardDefaults.cardColors(containerColor = SoftCream),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -375,6 +388,14 @@ fun AdoptionDetailScreen(
                                             }
                                         }
                                     )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    OutlinedButton(
+                                        onClick = { showRejectProofDialog = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger)
+                                    ) {
+                                        Text("Tolak Bukti Vaksinasi")
+                                    }
                                 }
                             }
                         }
@@ -425,7 +446,7 @@ fun AdoptionDetailScreen(
                         if (app.ownerDecisionStatus == "approved" && app.vaccinationProofSubmittedAt == null) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = StatusWarning.copy(alpha = 0.12f)),
+                                colors = CardDefaults.cardColors(containerColor = StatusWarningLight),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
@@ -475,6 +496,58 @@ fun AdoptionDetailScreen(
                                     }
                                 }
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        isChangingHandover = true
+                                        scope.launch {
+                                            val res = adoptionRepository.updateHandover(
+                                                id = app.id,
+                                                status = "scheduled",
+                                                notes = "Serah terima dijadwalkan."
+                                            )
+                                            isChangingHandover = false
+                                            res.fold(
+                                                onSuccess = {
+                                                    actionMessage = "Serah terima berhasil dijadwalkan."
+                                                    loadDetail()
+                                                },
+                                                onFailure = { errorMessage = it.message }
+                                            )
+                                        }
+                                    },
+                                    enabled = !isChangingHandover,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Jadwalkan")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        isChangingHandover = true
+                                        scope.launch {
+                                            val res = adoptionRepository.updateHandover(
+                                                id = app.id,
+                                                status = "cancelled",
+                                                notes = "Serah terima dibatalkan."
+                                            )
+                                            isChangingHandover = false
+                                            res.fold(
+                                                onSuccess = {
+                                                    actionMessage = "Serah terima dibatalkan."
+                                                    loadDetail()
+                                                },
+                                                onFailure = { errorMessage = it.message }
+                                            )
+                                        }
+                                    },
+                                    enabled = !isChangingHandover,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger)
+                                ) {
+                                    Text("Batalkan")
+                                }
+                            }
                             Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
@@ -567,17 +640,36 @@ fun AdoptionDetailScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = {
-                            vaccinePhotoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.PhotoCamera, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (vaccinePhotoUri == null) "Pilih Foto Bukti" else "Ganti Foto Bukti")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                vaccinePhotoPicker.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Galeri")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val file = File.createTempFile("vaccine_camera", ".jpg", context.cacheDir)
+                                vaccineCameraFile = file
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    file
+                                )
+                                vaccineCamera.launch(uri)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Kamera")
+                        }
                     }
                     vaccinePhotoUri?.let { uri ->
                         Spacer(modifier = Modifier.height(8.dp))
@@ -626,6 +718,70 @@ fun AdoptionDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showVaccineUploadDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    // Reject Vaccine Proof Dialog
+    if (showRejectProofDialog) {
+        val proofId = application?.vaccinationProofs?.lastOrNull()?.id
+        AlertDialog(
+            onDismissRequest = { showRejectProofDialog = false },
+            title = { Text("Tolak Bukti Vaksinasi") },
+            text = {
+                Column {
+                    Text(
+                        "Berikan alasan penolakan agar pemilik hewan dapat mengunggah ulang bukti vaksinasi.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = rejectProofFeedback,
+                        onValueChange = { rejectProofFeedback = it },
+                        label = { Text("Alasan Penolakan") },
+                        placeholder = { Text("Contoh: foto bukti tidak terbaca") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (rejectProofFeedback.isBlank()) {
+                            errorMessage = "Alasan penolakan wajib diisi."
+                        } else if (proofId == null) {
+                            errorMessage = "Bukti vaksinasi tidak ditemukan."
+                        } else {
+                            isRejectingProof = true
+                            scope.launch {
+                                val res = adoptionRepository.confirmVaccinationProof(
+                                    proofId = proofId,
+                                    status = "rejected",
+                                    feedback = rejectProofFeedback.trim()
+                                )
+                                isRejectingProof = false
+                                showRejectProofDialog = false
+                                res.fold(
+                                    onSuccess = {
+                                        actionMessage = "Bukti vaksinasi ditolak. Pemilik hewan perlu mengunggah ulang."
+                                        rejectProofFeedback = ""
+                                        loadDetail()
+                                    },
+                                    onFailure = { errorMessage = it.message }
+                                )
+                            }
+                        }
+                    },
+                    enabled = !isRejectingProof,
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+                ) {
+                    Text("Tolak Bukti")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRejectProofDialog = false }) {
                     Text("Batal")
                 }
             }

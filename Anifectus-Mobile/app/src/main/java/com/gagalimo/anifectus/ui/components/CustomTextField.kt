@@ -3,6 +3,7 @@ package com.gagalimo.anifectus.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -12,6 +13,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.gagalimo.anifectus.ui.theme.BorderSoft
+import com.gagalimo.anifectus.ui.theme.TextPrimary
+import com.gagalimo.anifectus.ui.theme.TextTertiary
 
 @Composable
 fun CustomTextField(
@@ -32,19 +36,26 @@ fun CustomTextField(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(bottom = 6.dp)
+            color = TextPrimary,
+            modifier = Modifier.padding(bottom = 8.dp)
         )
 
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder) },
+            textStyle = MaterialTheme.typography.bodyLarge,
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextTertiary
+                )
+            },
             leadingIcon = leadingIcon?.let {
-                { Icon(imageVector = it, contentDescription = null) }
+                { Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(20.dp)) }
             },
             trailingIcon = trailingIcon,
             visualTransformation = visualTransformation,
@@ -57,12 +68,14 @@ fun CustomTextField(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.surface,
+                unfocusedBorderColor = BorderSoft,
                 errorBorderColor = MaterialTheme.colorScheme.error,
+                focusedTextColor = TextPrimary,
+                unfocusedTextColor = TextPrimary,
                 focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
-                unfocusedLeadingIconColor = MaterialTheme.colorScheme.primary,
-                focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
+                unfocusedLeadingIconColor = TextTertiary,
+                focusedTrailingIconColor = TextTertiary,
+                unfocusedTrailingIconColor = TextTertiary
             )
         )
 

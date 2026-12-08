@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\FavoriteController;
+use App\Http\Controllers\Api\V1\ForumCommentController;
+use App\Http\Controllers\Api\V1\ForumThreadController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SpkController;
@@ -18,6 +20,7 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function (): void {
 
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
     Route::get('auth/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
         ->name('verification.verify');
 
@@ -75,13 +78,19 @@ Route::prefix('v1')->middleware('throttle:60,1')->group(function (): void {
         Route::post('vaccination-proofs/{proof}/confirm', [VaccinationProofController::class, 'confirm'])
             ->middleware(['verified.account', 'role:adopter,admin']);
 
+        Route::get('forum/threads', [ForumThreadController::class, 'index']);
+        Route::get('forum/threads/{thread}', [ForumThreadController::class, 'show']);
+
         Route::middleware('verified.account')->group(function (): void {
+            Route::post('forum/threads', [ForumThreadController::class, 'store']);
+            Route::post('forum/threads/{thread}/comments', [ForumCommentController::class, 'store']);
+
             Route::get('chat/conversations', [ChatController::class, 'conversations']);
             Route::get('chat/messages', [ChatController::class, 'messages']);
             Route::post('chat/messages', [ChatController::class, 'send']);
         });
 
         Route::match(['get', 'post'], 'spk/recommendations', [SpkController::class, 'index'])
-            ->middleware('role:adopter,admin');
+            ->middleware('role:adopter,pet_owner,admin');
     });
 });

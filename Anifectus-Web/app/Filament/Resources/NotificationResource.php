@@ -15,7 +15,17 @@ class NotificationResource extends Resource
 {
     protected static ?string $model = Notification::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-bell';
+
+    protected static ?string $navigationGroup = 'Sistem';
+
+    protected static ?string $navigationLabel = 'Notifikasi';
+
+    protected static ?string $modelLabel = 'Notifikasi';
+
+    protected static ?string $pluralModelLabel = 'Notifikasi';
+
+    protected static ?int $navigationSort = 1;
 
     public static function form(Form $form): Form
     {
