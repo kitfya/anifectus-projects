@@ -10,7 +10,7 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{ asset('images/anifectus-logo.png') }}">
     @fonts(['inter', 'inter-tight'])
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css'])
 </head>
 <body class="bg-cream font-inter text-body antialiased">
     <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-paper-white focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-lift">
